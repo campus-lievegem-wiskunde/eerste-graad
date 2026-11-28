@@ -1437,6 +1437,65 @@ export const SITES = [
   ]
  },
  {
+  "id": "1b-m3",
+  "titel": "Module 3 · Lengte",
+  "kort": "Module 3",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-3-lengte/",
+  "prefix": "1b_m3_lengte_v1_",
+  "onderdelen": [
+   {
+    "id": "eenheid",
+    "naam": "Grootheden en eenheden",
+    "toets": false,
+    "vragen": 14
+   },
+   {
+    "id": "schat",
+    "naam": "Referentiematen en schatten",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "meten",
+    "naam": "Meten",
+    "toets": false,
+    "vragen": 10
+   },
+   {
+    "id": "herleiden",
+    "naam": "Herleiden",
+    "toets": false,
+    "vragen": 14
+   },
+   {
+    "id": "vraag",
+    "naam": "Vraagstukken",
+    "toets": false,
+    "vragen": 15
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
   "id": "2b-m1",
   "titel": "Module 1 · Rekenen",
   "kort": "Module 1",

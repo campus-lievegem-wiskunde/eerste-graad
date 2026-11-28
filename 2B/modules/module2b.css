@@ -267,3 +267,9 @@ body.ibn-open{ overflow:hidden; }
 .beeldr{display:grid;gap:8px;margin:10px 0;font-size:18px}
 .beeldr div,.beeldr2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .symb{vertical-align:middle}
+.latfig svg,.teken-lijn svg{width:100%;max-width:700px;height:auto;touch-action:none}
+.latfig .sleeplat{cursor:grab}
+.latfig .sleeplat:active{cursor:grabbing}
+.teken-lijn .greep{touch-action:none}
+.bord{width:96px;height:96px;border-radius:50%;border:12px solid #e2574c;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#222}
+.afst th,.afst td{text-align:center;min-width:3.6em}

@@ -920,6 +920,17 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Getest: `node test/modules1b.js` (ook module 2), elke kaart 500 keer. Geen wijziging aan firestore.rules.
 - Na het samenvoegen: module 2 openzetten in het dashboard voor groep 1B.
 
+### 1B Module 3 · lengte (28 november 2026, Tom Van Daele, branch tom/1b-module-3, bouwt verder op tom/1b-module-2)
+
+- Site-id **1b-m3**, prefix **1b_m3_lengte_v1_**, map **1B/modules/module-3-lengte/**, derde tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 3 (werkboek), taak 3.1 tot 3.3, toets 3.1 tot 3.4. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: eenheid (grootheden en eenheden, lengtemaat kiezen, korter of langer) · schat (referentiematen, schatten met een deur of verdieping in een tekening) · meten · herleiden · vraag (vraagstukken, afstandentabel van een verzonnen land, past de vrachtwagen onder de brug) · puzzels · quiz · toets (zoals de grote toets 3.4).
+- **Meten op het scherm** (nieuw, bron/36_meten.js, ook voor latere modules): meetlat aflezen met letters; een **versleepbare meetlat** langs een lijnstuk (klikt vast aan de lijn en aan het begin van het lijnstuk); een **lijnstuk tekenen** door het oranje eindpunt te verslepen langs een meetlat (stappen van 1 mm). Werkt met touchscreen (touch-action: none). 1 cm = 40 eenheden in de SVG; op een kleiner scherm wordt alles samen kleiner, dus de meetlat blijft kloppen met het lijnstuk.
+- **Herleiden**: de trap (hint) en de tabel (Meer uitleg) uit de 2B-modules, nu in bron/35_trap.js (gedeeld met module 4). Basis met natuurlijke getallen (herleidKaartHeel), daarna met kommagetallen.
+- Catalogus: 1b-m3 8 onderdelen, 58 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook meetlat verslepen en lijnstukken tekenen), elke kaart 400 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 3 openzetten in het dashboard voor groep 1B.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek

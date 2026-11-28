@@ -1,4 +1,4 @@
-/* 1B Modules (sites 1b-m1 en 1b-m2, motor van de 2B-modules), met de nep-Firebase.
+/* 1B Modules (sites 1b-m1 tot 1b-m3, motor van de 2B-modules), met de nep-Firebase.
    node test/modules1b.js   (eerst test/serve.sh)
    Leerling van klas 1B: tegel Modules op de 1B-pagina, verborgen onderdeel weg, kaart fout en juist, Nieuwe opgave,
    Verdieping (Romeinse cijfers), keuzelijst (wie is wie), volgorde aantikken, plaats aantikken op de getallenas,
@@ -11,7 +11,7 @@ const H = require('./helpers');
   const LK = { uid:'lk', email:'vandaele.tom@svsl.be', displayName:'Tom Van Daele' };
   const start = { 'leerkrachten/vandaele.tom@svsl.be':{ naam:'Tom Van Daele' },
     'leerlingen/peeters.lina@svsl.be':{ familienaam:'Peeters', voornaam:'Lina', klas:'1B', jaar:'1', stroom:'B' },
-    'groepen/1B':{ naam:'1B', jaar:'1', stroom:'B', soort:'klas B-stroom', leerkrachten:[LK.email], leerlingen:[LL.email], aan:{ '1b-m1':{ on:true, uit:['afronden'] }, '1b-m2':{ on:true, uit:[] } } } };
+    'groepen/1B':{ naam:'1B', jaar:'1', stroom:'B', soort:'klas B-stroom', leerkrachten:[LK.email], leerlingen:[LL.email], aan:{ '1b-m1':{ on:true, uit:['afronden'] }, '1b-m2':{ on:true, uit:[] }, '1b-m3':{ on:true, uit:[] } } } };
   const P = '1b_m1_getallen_v1_';
   const p = await H.pagina(ctx, start);
   await H.aanmelden(p, '1B/', LL); await p.waitForTimeout(1000);
@@ -117,6 +117,27 @@ const H = require('./helpers');
   const sc2 = await p.locator('.proeftoets .score .big').innerText(); const [a2, b2] = sc2.split('/').map(Number);
   check(a2 === b2 && b2 >= 30, 'module 2: proeftoets volledig juist: ' + sc2);
   check(!p.fouten.length, 'module 2: geen JavaScript-fouten ' + p.fouten.join(' | '));
+
+  /* module 3: meetlat verslepen (vastklikken aan het lijnstuk) en een lijnstuk tekenen door te slepen */
+  await p.goto(H.B + '1B/modules/module-3-lengte/'); await p.waitForTimeout(1500);
+  await p.click('nav.side button:has-text("Meten")'); await p.waitForTimeout(200);
+  const mk = p.locator('[data-kaart="m_meet"]'); await mk.scrollIntoViewIfNeeded();
+  const lat = mk.locator('.sleeplat'), lijn = mk.locator('svg.lat-svg line').first();
+  const lb = await lat.boundingBox(), sb = await mk.locator('svg.lat-svg').boundingBox(), vbw = await mk.locator('svg.lat-svg').evaluate(s=>s.viewBox.baseVal.width), f = sb.width / vbw;
+  const x0 = Number(await lijn.getAttribute('x1'));
+  /* de 0 van de meetlat ligt 12 eenheden rechts van de linkerrand van de groep */
+  await p.mouse.move(lb.x + 40, lb.y + 20); await p.mouse.down(); await p.mouse.move(lb.x + 40 + (x0 - 30 + 3) * f, lb.y + 20 + (46 - 120 + 4) * f, { steps:8 }); await p.mouse.up();
+  check(/translate\(\s*\d+(\.\d+)?,\s*46\)/.test(await lat.getAttribute('transform')) && (await lat.getAttribute('transform')).startsWith('translate(' + x0 + ','), 'module 3: meetlat klikt vast aan het begin van het lijnstuk: ' + await lat.getAttribute('transform'));
+  const tk = p.locator('[data-kaart="m_teken"]'); await tk.scrollIntoViewIfNeeded();
+  const doelen = await p.evaluate(()=>{ const st = JSON.parse(localStorage.getItem('1b_m3_lengte_v1_k_m_teken')); return window.__m1b.maakKaart('m_teken', st.seed).vragen.map(v=>v.voorbeeld); });
+  for(const [i, mm] of doelen.entries()){
+    const sv = tk.locator('.teken-lijn svg').nth(i); const b = await sv.boundingBox(); const w = await sv.evaluate(s=>s.viewBox.baseVal.width); const sc = b.width / w;
+    const gr = await sv.locator('.greep circle').last().boundingBox();
+    await p.mouse.move(gr.x + gr.width / 2, gr.y + gr.height / 2); await p.mouse.down(); await p.mouse.move(b.x + (40 + mm * 4) * sc, gr.y + gr.height / 2, { steps:10 }); await p.mouse.up();
+  }
+  await tk.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await tk.locator('.kfb').innerText()), 'module 3: lijnstukken tekenen door het bolletje te verslepen: Juist!');
+  check(!p.fouten.length, 'module 3: geen JavaScript-fouten ' + p.fouten.join(' | '));
 
   /* leerkracht: alle onderdelen, Bord op een kaart, niet in de proeftoets */
   const q = await H.pagina(ctx, await H.fakedb(p));
