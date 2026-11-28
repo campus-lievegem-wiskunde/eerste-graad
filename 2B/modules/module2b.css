@@ -325,3 +325,6 @@ body.ibn-open{ overflow:hidden; }
 .kv-beeld svg{display:block}
 .fk-rij{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:600px){.kv-beeld{display:none}}
+/* ---------- 2B module 7: driehoek ---------- */
+.bh svg{max-width:100%;height:auto;touch-action:manipulation}
+.bh .ak-zone{cursor:pointer}
