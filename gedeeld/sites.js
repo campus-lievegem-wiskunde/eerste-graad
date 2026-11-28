@@ -467,43 +467,43 @@ export const SITES = [
     "id": "getal",
     "naam": "Gehele getallen",
     "toets": false,
-    "vragen": 43
+    "vragen": 48
    },
    {
     "id": "abs",
     "naam": "Absolute waarde",
     "toets": false,
-    "vragen": 40
+    "vragen": 45
    },
    {
     "id": "orde",
     "naam": "Ordenen",
     "toets": false,
-    "vragen": 24
+    "vragen": 44
    },
    {
     "id": "optel",
-    "naam": "Optellen",
+    "naam": "Optellen en aftrekken",
     "toets": false,
-    "vragen": 48
-   },
-   {
-    "id": "aftrek",
-    "naam": "Aftrekken",
-    "toets": false,
-    "vragen": 39
+    "ook": [
+     "aftrek"
+    ],
+    "vragen": 69
    },
    {
     "id": "maal",
-    "naam": "Vermenigvuldigen",
+    "naam": "Vermenigvuldigen en delen",
     "toets": false,
-    "vragen": 34
+    "ook": [
+     "deel"
+    ],
+    "vragen": 70
    },
    {
-    "id": "deel",
-    "naam": "Delen",
+    "id": "vier",
+    "naam": "De vier bewerkingen",
     "toets": false,
-    "vragen": 45
+    "vragen": 37
    },
    {
     "id": "eig",
@@ -1067,38 +1067,8 @@ export const SITES = [
     "vragen": 107
    },
    {
-    "id": "alg",
-    "naam": "Algebra",
-    "toets": false,
-    "vragen": 67
-   },
-   {
-    "id": "vvg",
-    "naam": "Verhoudingen",
-    "toets": false,
-    "vragen": 73
-   },
-   {
     "id": "mor",
     "naam": "Objecten en relaties",
-    "toets": false,
-    "vragen": 33
-   },
-   {
-    "id": "mei",
-    "naam": "Eigenschappen",
-    "toets": false,
-    "vragen": 54
-   },
-   {
-    "id": "ooi",
-    "naam": "Omtrek en oppervlakte",
-    "toets": false,
-    "vragen": 59
-   },
-   {
-    "id": "tra",
-    "naam": "Transformaties",
     "toets": false,
     "vragen": 33
    },
@@ -1109,16 +1079,46 @@ export const SITES = [
     "vragen": 91
    },
    {
+    "id": "mei",
+    "naam": "Eigenschappen",
+    "toets": false,
+    "vragen": 54
+   },
+   {
     "id": "tad",
     "naam": "Tabellen en diagrammen",
     "toets": false,
     "vragen": 24
    },
    {
+    "id": "ooi",
+    "naam": "Omtrek en oppervlakte",
+    "toets": false,
+    "vragen": 59
+   },
+   {
     "id": "vzm",
     "naam": "Verzamelingen",
     "toets": false,
     "vragen": 89
+   },
+   {
+    "id": "tra",
+    "naam": "Transformaties",
+    "toets": false,
+    "vragen": 33
+   },
+   {
+    "id": "alg",
+    "naam": "Algebra",
+    "toets": false,
+    "vragen": 67
+   },
+   {
+    "id": "vvg",
+    "naam": "Verhoudingen",
+    "toets": false,
+    "vragen": 73
    },
    {
     "id": "toets1",

@@ -1815,6 +1815,8 @@ function chkGt(v, T, fout){ v = v || {}; const t = nrm(v.t||'');
 const chkZG = (v, T, fout) => (v && !v.z) ? chkGt(v, T, fout) : chkG(v, T, fout);
 
 /* ---------- getallenas ---------- */
+/* label van een sprong: gewoon − 4 of + 4, zonder dubbele tekens */
+const sprLab = d => (d<0 ? MIN : '+') + ' ' + Math.abs(d);
 /* o: {lo, hi, W, sprongen:[{van, naar, lab, cls, nieuw}], punten:[{x, lab, cls}], geen0} */
 function asSvg(o){
   const W = o.W || 640, pad = 26, y = o.y || 78, H = o.H || 112;
@@ -1842,7 +1844,8 @@ function asBereik(xs, min=14){ let lo = Math.min(0, ...xs) - 2, hi = Math.max(0,
 
 /* ---------- springen op de getallenas: klik het startgetal, sleep (of klik) naar waar je landt, vul in ---------- */
 function sprongAs(host, st, save, id, o){
-  const qid = QID(id); if(!QZ) CLvraag(qid);
+  const qid = QID(id); if(!QZ && !o.noCL) CLvraag(qid);
+  let opg = o.txt || `${zS(o.a)} + ${zP(o.b)}`; const slab = sprLab(o.b);
   const s = st[id] || (st[id] = {f:0}); const a = o.a, b = o.b, T = a + b;
   const B = asBereik([a, T]); const P = paneel(host);
   const fig = el('div', 'm5-asbox'); P.vis.append(fig);
@@ -1850,72 +1853,112 @@ function sprongAs(host, st, save, id, o){
   P.stap.insertBefore(fb, k3); P.stap.append(vak);
   let geest = null, nieuw = false, sleep = false;
   function teken(){
-    const sp = s.f>=2 ? [{van:a, naar:T, lab:'+ ' + zP(b), cls:b<0 ? 'neg' : 'pos', nieuw}] : s.f===1 && geest!=null && geest!==a ? [{van:a, naar:geest, lab:'+ ' + zP(geest - a), cls:geest<a ? 'neg' : 'pos', vl:true}] : [];
+    const sp = s.f>=2 ? [{van:a, naar:T, lab:slab, cls:b<0 ? 'neg' : 'pos', nieuw}] : s.f===1 && geest!=null && geest!==a ? [{van:a, naar:geest, lab:sprLab(geest - a), cls:geest<a ? 'neg' : 'pos', vl:true}] : [];
     const pt = s.f>=1 ? [{x:a, cls:'start'}] : []; if(s.f>=2) pt.push({x:T, cls:'eind'});
     fig.innerHTML = asSvg(Object.assign({}, B, {sprongen:sp, punten:pt, geest:s.f<2 ? geest : null, alt:`getallenas van ${B.lo} tot ${B.hi}`}));
     fig.classList.toggle('sleep', s.f<2); nieuw = false;
     k1.innerHTML = `<span class="m5-sk-n">①</span> Klik op het startgetal <b>${zS(a)}</b>.`; k1.classList.toggle('klaar', s.f>=1);
-    k2.innerHTML = `<span class="m5-sk-n">②</span> Je telt <b>${zP(b)}</b> op. Sleep vanaf ${zS(a)} naar waar je landt, of klik erop.`; k2.classList.toggle('uit', s.f<1); k2.classList.toggle('klaar', s.f>=2);
+    k2.innerHTML = o.txt || opg!==`${zS(a)} + ${zP(b)}` ? `<span class="m5-sk-n">②</span> Je rekent <b>${opg}</b>. Sleep vanaf ${zS(a)} naar waar je landt, of klik erop.` : `<span class="m5-sk-n">②</span> Je telt <b>${zP(b)}</b> op. Sleep vanaf ${zS(a)} naar waar je landt, of klik erop.`; k2.classList.toggle('uit', s.f<1); k2.classList.toggle('klaar', s.f>=2);
     k3.classList.toggle('uit', s.f<2); }
   const waar = e => asKlik(fig.querySelector('svg'), e, B);
   fig.addEventListener('pointerdown', e => { if(s.f>=2) return; if(s.f===1){ sleep = true; try{ fig.setPointerCapture(e.pointerId); }catch(x){} } geest = waar(e); teken(); });
   fig.addEventListener('pointermove', e => { if(s.f>=2) return; const v = waar(e); if(v!==geest){ geest = v; teken(); } });
   fig.addEventListener('pointerleave', () => { if(sleep) return; geest = null; if(s.f<2) teken(); });
   fig.addEventListener('pointerup', e => { if(s.f>=2) return; sleep = false; const v = waar(e);
-    if(s.f===0){ if(v===a){ s.f = 1; fb.className = 'fb'; fb.textContent = ''; } else { fb.className = 'fb bad'; fb.innerHTML = `❌ Je klikte op ${zS(v)}. Zoek ${zS(a)}: ${a<0 ? 'links' : 'rechts'} van 0.`; CLres(qid, false); } }
+    if(s.f===0){ if(v===a){ s.f = 1; fb.className = 'fb'; fb.textContent = ''; } else { fb.className = 'fb bad'; fb.innerHTML = `❌ Je klikte op ${zS(v)}. Zoek ${zS(a)}: ${a<0 ? 'links' : 'rechts'} van 0.`; if(!o.noCL) CLres(qid, false); } }
     else if(s.f===1){ if(v===a){ geest = null; teken(); return; }
       if(v===T){ s.f = 2; nieuw = true; fb.className = 'fb'; fb.textContent = ''; vraag(); }
-      else { fb.className = 'fb bad'; fb.innerHTML = v===a - b ? `❌ Je sprong de verkeerde kant op. Een ${b<0 ? 'negatief getal optellen: naar links' : 'positief getal optellen: naar rechts'}.` : `❌ Je landde op ${zS(v)}. Tel ${Math.abs(b)} streepjes vanaf ${zS(a)}.`; CLres(qid, false); } }
+      else { fb.className = 'fb bad'; fb.innerHTML = v===a - b ? (o.txt ? `❌ Je sprong de verkeerde kant op. ${b<0 ? 'Min: naar links' : 'Plus: naar rechts'}.` : `❌ Je sprong de verkeerde kant op. Een ${b<0 ? 'negatief getal optellen: naar links' : 'positief getal optellen: naar rechts'}.`) : `❌ Je landde op ${zS(v)}. Tel ${Math.abs(b)} streepjes vanaf ${zS(a)}.`; if(!o.noCL) CLres(qid, false); } }
     geest = null; save(); teken(); });
   function vraag(){ vak.innerHTML = '';
-    mQ(vak, st, save, id + 'u', {noCL:true, html:`${zS(a)} + ${zP(b)} ${isq} {{u:a${o.teken===false ? '' : ',t'}}}`, check:V=>chkZG(V.a, T, [[a - b, 'Kijk naar de sprong op de getallenas.']]),
-      onOk:silent=>{ if(!silent){ CLres(qid, true); if(o.onOk) o.onOk(); } } }); }
+    mQ(vak, st, save, id + 'u', {noCL:true, html:`${opg} ${isq} {{u:a${o.teken ? ',t' : ''}}}`, check:V=>chkZG(V.a, T, [[a - b, 'Kijk naar de sprong op de getallenas.']]),
+      onOk:silent=>{ if(!silent){ if(!o.noCL) CLres(qid, true); if(o.onOk) o.onOk(); } } }); }
   teken(); if(s.f>=2) vraag();
+  /* na het vereenvoudigen van het tekenpaar: andere opgave en ander label op de sprong */
+  return { zet(txt){ opg = txt; teken(); if(s.f>=2 && !vak.querySelector('.fb.ok')){ vak.innerHTML = ''; vraag(); } } };
 }
 
-/* ---------- legertjes: de leerling stelt een min- en een plus-leger op; nulparen vallen weg ---------- */
-const LKLEUR = {plus:'#d62828', min:'#1d4ed8'};
-const soldSvg = soort => { const c = LKLEUR[soort], sym = soort==='plus' ? `<path d="M12 16.5v6M9 19.5h6" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>` : `<path d="M9 19.5h6" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`;
+/* ---------- legertjes: de leerling stelt een min- en een plus-leger op; nulparen vallen weg ----------
+   o.zelf: 0 = geleid (soort en actie gegeven), 1 = de leerling kiest zelf samenvoegen of vechten,
+           2 = de leerling kiest ook zelf of elk leger een plus- of een min-leger is */
+const LKLEUR = {plus:'#d62828', min:'#1d4ed8', leeg:'#8a9a9c'};
+const soldSvg = soort => { const c = LKLEUR[soort], sym = soort==='plus' ? `<path d="M12 16.5v6M9 19.5h6" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>` : soort==='min' ? `<path d="M9 19.5h6" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>` : `<path d="M10.6 18.2a1.6 1.6 0 1 1 2.2 1.5c-.6.3-.8.6-.8 1.2M12 22.6v.1" stroke="${c}" stroke-width="1.6" stroke-linecap="round" fill="none"/>`;
   return `<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M6.5 6.5a5.5 5.5 0 0 1 11 0z" fill="${c}"/><circle cx="12" cy="8" r="4" fill="#f2c9a0"/><rect x="5" y="12.5" width="14" height="14" rx="4" fill="${c}"/><circle cx="12" cy="19.5" r="5" fill="#fff"/>${sym}<rect x="7" y="26" width="3.5" height="3.5" rx="1" fill="#35545a"/><rect x="13.5" y="26" width="3.5" height="3.5" rx="1" fill="#35545a"/></svg>`; };
 const LNAAM = {min:'➖ Min-leger', plus:'➕ Plus-leger'};
 function legertjes(host, st, save, id, o){
-  const qid = QID(id); if(!QZ) CLvraag(qid);
-  const s = st[id] || (st[id] = {n:[0, 0], f:0}); const a = o.a, b = o.b, T = a + b, MAX = 25;
+  const qid = QID(id); if(!QZ && !o.noCL) CLvraag(qid); let opg = o.txt || `${zS(o.a)} + ${zP(o.b)}`, kaal = !!o.txt;
+  const s = st[id] || (st[id] = {n:[0, 0], f:0}); if(!s.k) s.k = [null, null];
+  const a = o.a, b = o.b, T = a + b, MAX = 25, zelf = o.zelf || 0;
   const srt = [a<0 ? 'min' : 'plus', b<0 ? 'min' : 'plus'], doel = [Math.abs(a), Math.abs(b)], samen = srt[0]===srt[1], paren = samen ? 0 : Math.min(doel[0], doel[1]);
+  const ks = i => s.f || zelf<2 ? srt[i] : (s.k[i] || 'leeg');   /* de soort die je ziet */
+  const knaam = i => ks(i)==='leeg' ? `Leger ${i + 1}` : LNAAM[ks(i)];
+  const gTxt = i => i ? (kaal ? `${b<0 ? MIN : '+'} ${Math.abs(b)}` : zP(b)) : zS(a);
   const P = paneel(host); const slag = el('div', 'm5-slag'); P.vis.append(slag);
   stapKop(P.stap, 1, 'Stel je legers op');
-  P.stap.append(el('p', 'm5-tip', `${zS(a)} + ${zP(b)}: een positief getal is een plus-leger, een negatief getal een min-leger.`));
-  const rijen = el('div', 'm5-lrijen'); const act = el('div', 'q-act'); const knop = el('button', 'btn', samen ? '🤝 Samenvoegen' : '⚔️ Ten aanval'); knop.type = 'button'; act.append(knop);
+  const lTip = () => zelf>=2 ? `${opg}: is elk getal een plus-leger of een min-leger? Kies en zet er soldaatjes in. Voegen de legers samen of vechten ze?`
+    : kaal ? `${opg}: ${zS(a)} is een ${srt[0]}-leger van ${Math.abs(a)}, ${b<0 ? MIN : '+'} ${Math.abs(b)} is een ${srt[1]}-leger van ${Math.abs(b)}.${zelf ? ' Voegen ze samen of vechten ze?' : ''}`
+    : `${zS(a)} + ${zP(b)}: een positief getal is een plus-leger, een negatief getal een min-leger.`;
+  const tip1 = el('p', 'm5-tip', lTip()); P.stap.append(tip1);
+  const rijen = el('div', 'm5-lrijen'); const act = el('div', 'q-act m5-lact');
+  const juist = samen ? 'samen' : 'vecht', ACT = {samen:'🤝 Samenvoegen', vecht:'⚔️ Vechten'};
+  (zelf ? ['samen', 'vecht'] : [juist]).forEach(k => { const x = el('button', 'btn', ACT[k]); x.type = 'button'; x.dataset.a = k; x.addEventListener('click', () => doe(k)); act.append(x); });
   const fb = el('div', 'fb'); P.stap.append(rijen, act, fb);
   const k2 = stapKop(P.stap, 2, 'Noteer de uitkomst'); const vak = el('div'); P.stap.append(vak);
-  let anim = false;
-  function kamp(i){ const n = s.n[i], weg = s.f ? (samen ? 0 : paren) : 0;
-    const troep = n ? Array.from({length:n}, (_, j) => `<span class="m5-sd${j<weg ? ' dood' : ''}" data-j="${j}">${soldSvg(srt[i])}</span>`).join('') : '<span class="m5-kleeg">Klik hier om soldaatjes toe te voegen</span>';
-    return `<div class="m5-kamp ${srt[i]}${s.f ? '' : ' klik'}" data-k="${i}"><div class="m5-kkop"><span>${LNAAM[srt[i]]}</span><span class="m5-kcnt">${s.f && !samen ? (n - weg) + ' over' : n}</span></div><div class="m5-troep">${troep}</div></div>`; }
+  let anim = false, net = false;
+  function kamp(i){ const n = s.n[i], weg = s.f ? (samen ? 0 : paren) : 0, k = ks(i);
+    const troep = n ? Array.from({length:n}, (_, j) => `<span class="m5-sd${j<weg ? ' dood' : ''}" data-j="${j}">${soldSvg(k)}</span>`).join('') : '<span class="m5-kleeg">Klik hier om soldaatjes toe te voegen</span>';
+    return `<div class="m5-kamp ${k}${s.f ? '' : ' klik'}" data-k="${i}"><div class="m5-kkop"><span>${knaam(i)}</span><span class="m5-kcnt">${s.f && !samen ? (n - weg) + ' over' : n}</span></div><div class="m5-troep">${troep}</div></div>`; }
   function teken(){
-    slag.innerHTML = s.f && samen ? `<div class="m5-kamp ${srt[0]} breed"><div class="m5-kkop"><span>${LNAAM[srt[0]]} (samengevoegd)</span><span class="m5-kcnt">${s.n[0] + s.n[1]}</span></div><div class="m5-troep">${Array.from({length:s.n[0] + s.n[1]}, () => `<span class="m5-sd">${soldSvg(srt[0])}</span>`).join('')}</div></div>`
-      : `${kamp(0)}<div class="m5-vs">${samen ? '🤝' : '⚔️'}</div>${kamp(1)}`;
-    rijen.innerHTML = [0, 1].map(i => `<div class="m5-lrij ${srt[i]}"><span class="m5-lnaam">${LNAAM[srt[i]]}</span><span class="m5-lcnt">${s.n[i]}</span><button type="button" class="btn sm-btn" data-k="${i}" data-d="1"${s.f || s.n[i]>=MAX ? ' disabled' : ''}>1 erbij</button><button type="button" class="btn sm-btn" data-k="${i}" data-d="5"${s.f || s.n[i]>MAX - 5 ? ' disabled' : ''}>5 erbij</button><button type="button" class="btn sm-btn ghost" data-k="${i}" data-d="-1"${s.f || !s.n[i] ? ' disabled' : ''}>1 weg</button></div>`).join('');
-    knop.hidden = !!s.f; knop.disabled = anim; k2.classList.toggle('uit', !s.f);
-    rijen.querySelectorAll('button').forEach(x => x.addEventListener('click', () => wijzig(+x.dataset.k, +x.dataset.d)));
+    const n0 = s.n[0];
+    slag.innerHTML = s.f && samen ? `<div class="m5-kamp ${srt[0]} breed${net ? ' nieuw' : ''}"><div class="m5-kkop"><span>${LNAAM[srt[0]]} (samengevoegd)</span><span class="m5-kcnt">${s.n[0] + s.n[1]}</span></div><div class="m5-troep">${Array.from({length:s.n[0] + s.n[1]}, (_, j) => `<span class="m5-sd${net && j>=n0 ? ' bij' : ''}"${net && j>=n0 ? ` style="animation-delay:${Math.min(900, (j - n0)*60)}ms"` : ''}>${soldSvg(srt[0])}</span>`).join('')}</div></div>`
+      : `${kamp(0)}<div class="m5-vs">${s.f ? (samen ? '🤝' : '⚔️') : (zelf ? '❔' : samen ? '🤝' : '⚔️')}</div>${kamp(1)}`;
+    const uit = s.f || anim;
+    rijen.innerHTML = [0, 1].map(i => `<div class="m5-lrij ${ks(i)}">${zelf>=2 ? `<span class="m5-lnaam m5-lgetal">Bij ${gTxt(i)}</span><span class="m5-lkies" role="group" aria-label="soort leger bij ${gTxt(i)}">${['plus', 'min'].map(k => `<button type="button" class="btn sm-btn m5-lsrt ${k}" data-k="${i}" data-s="${k}" aria-pressed="${s.k[i]===k}"${uit ? ' disabled' : ''}>${LNAAM[k]}</button>`).join('')}</span>` : `<span class="m5-lnaam">${LNAAM[srt[i]]}</span>`}<span class="m5-lcnt">${s.n[i]}</span><button type="button" class="btn sm-btn" data-k="${i}" data-d="1"${uit || s.n[i]>=MAX ? ' disabled' : ''}>1 erbij</button><button type="button" class="btn sm-btn" data-k="${i}" data-d="5"${uit || s.n[i]>MAX - 5 ? ' disabled' : ''}>5 erbij</button><button type="button" class="btn sm-btn ghost" data-k="${i}" data-d="-1"${uit || !s.n[i] ? ' disabled' : ''}>1 weg</button></div>`).join('');
+    act.hidden = !!s.f; act.querySelectorAll('button').forEach(x => x.disabled = anim); k2.classList.toggle('uit', !s.f);
+    rijen.querySelectorAll('button[data-d]').forEach(x => x.addEventListener('click', () => wijzig(+x.dataset.k, +x.dataset.d)));
+    rijen.querySelectorAll('button[data-s]').forEach(x => x.addEventListener('click', () => { if(s.f || anim) return; s.k[+x.dataset.k] = x.dataset.s; fb.className = 'fb'; fb.textContent = ''; save(); teken(); }));
     if(!s.f && !anim) slag.querySelectorAll('.m5-kamp.klik').forEach(k => k.addEventListener('click', e => wijzig(+k.dataset.k, e.target.closest('.m5-sd') ? -1 : 1))); }
   function wijzig(i, d){ if(s.f || anim) return; s.n[i] = Math.max(0, Math.min(MAX, s.n[i] + d)); fb.className = 'fb'; fb.textContent = ''; save(); teken(); }
-  knop.addEventListener('click', () => {
+  function nee(t){ fb.className = 'fb bad'; fb.innerHTML = `❌ ${t}`; if(!o.noCL) CLres(qid, false); }
+  function doe(k){ if(s.f || anim) return;
+    if(zelf>=2){ const f = [0, 1].find(i => s.k[i]!==srt[i]); if(f!=null){ const x = f ? b : a;
+      return nee(s.k[f] ? `${gTxt(f)} is ${x<0 ? 'negatief' : 'positief'}: dat is een <b>${srt[f]}-leger</b>.` : `Kies eerst of het leger bij ${gTxt(f)} een plus-leger of een min-leger is.`); } }
     const fout = [0, 1].find(i => s.n[i]!==doel[i]);
-    if(fout!=null){ const x = fout ? b : a; fb.className = 'fb bad'; fb.innerHTML = `❌ Het ${srt[fout]}-leger hoort bij <b>${zS(x)}</b>: zet er ${Math.abs(x)} soldaatjes in.`; CLres(qid, false); return; }
+    if(fout!=null) return nee(`Het ${srt[fout]}-leger hoort bij <b>${gTxt(fout)}</b>: zet er ${doel[fout]} soldaatjes in.`);
+    if(k!==juist) return nee(samen ? `Twee ${srt[0]}-legers zijn gelijke legers: ze vechten niet, ze <b>voegen samen</b>.` : 'Een plus-leger en een min-leger zijn tegengestelde legers: ze <b>vechten</b>.');
     fb.className = 'fb'; fb.textContent = '';
-    const klaar = () => { anim = false; s.f = 1; save(); teken(); toonVraag(); };
-    if(samen || REDUCED_M || !paren){ klaar(); return; }
-    anim = true; knop.disabled = true; slag.querySelector('.m5-vs').classList.add('vecht');
-    const s0 = slag.querySelectorAll('.m5-kamp[data-k="0"] .m5-sd'), s1 = slag.querySelectorAll('.m5-kamp[data-k="1"] .m5-sd'), stap = Math.max(60, Math.min(160, 1400/paren));
+    const klaar = () => { anim = false; s.f = 1; save(); teken(); net = false; toonVraag(); };
+    if(REDUCED_M){ klaar(); return; }
+    anim = true; teken();
+    const vs = slag.querySelector('.m5-vs');
+    if(samen){ /* het tweede leger marcheert naar het eerste en gaat erin op */
+      const k0 = slag.querySelector('.m5-kamp[data-k="0"]'), k1 = slag.querySelector('.m5-kamp[data-k="1"]');
+      vs.textContent = '🤝'; vs.classList.add('samen');
+      const dx = k0.getBoundingClientRect().left - k1.getBoundingClientRect().left, dy = k0.getBoundingClientRect().top - k1.getBoundingClientRect().top;
+      try{ k1.animate([{transform:'none', opacity:1}, {transform:`translate(${dx*.75}px, ${dy*.75}px) scale(.7)`, opacity:0}], {duration:800, easing:'ease-in', fill:'forwards'});
+        k0.animate([{transform:'none'}, {transform:'scale(1.05)'}, {transform:'none'}], {duration:600, delay:450}); }catch(e){}
+      setTimeout(() => { net = true; klaar(); }, 900); return; }
+    if(!paren){ klaar(); return; }
+    vs.textContent = '⚔️'; vs.classList.add('vecht');
+    const s0 = slag.querySelectorAll('.m5-kamp[data-k="0"] .m5-sd'), s1 = slag.querySelectorAll('.m5-kamp[data-k="1"] .m5-sd'), stap = Math.max(90, Math.min(220, 1800/paren));
     for(let j=0; j<paren; j++) setTimeout(() => { s0[j] && s0[j].classList.add('raak'); s1[j] && s1[j].classList.add('raak'); }, j*stap);
-    setTimeout(klaar, paren*stap + 500); });
+    setTimeout(klaar, paren*stap + 700); }
   function toonVraag(){ if(vak.firstChild) return;
-    P.stap.insertBefore(el('p', 'm5-tip', samen ? `Zelfde teken: de legers voegen samen. Er zijn ${s.n[0] + s.n[1]} ${srt[0]}-soldaatjes.` : T ? `${paren} ${paren===1 ? 'nulpaar valt' : 'nulparen vallen'} weg. Er ${Math.abs(T)===1 ? 'blijft' : 'blijven'} ${Math.abs(T)} ${T<0 ? 'min' : 'plus'}-soldaatje${Math.abs(T)===1 ? '' : 's'} over.` : 'Alle soldaatjes vormen nulparen. Er blijft niets over.'), vak);
-    mQ(vak, st, save, id + 'u', {noCL:true, html:`${zS(a)} + ${zP(b)} ${isq} {{u:a${o.teken===false ? '' : ',t'}}}`, check:V=>chkZG(V.a, T),
-      onOk:silent=>{ if(!silent){ CLres(qid, true); if(o.onOk) o.onOk(); } } }); }
+    if(!P.stap.querySelector('.m5-ltip2')) P.stap.insertBefore(el('p', 'm5-tip m5-ltip2', samen ? `Gelijke legers voegen samen. Er zijn ${s.n[0] + s.n[1]} ${srt[0]}-soldaatjes.` : T ? `Tegengestelde legers vechten: ${paren} ${paren===1 ? 'nulpaar valt' : 'nulparen vallen'} weg. Er ${Math.abs(T)===1 ? 'blijft' : 'blijven'} ${Math.abs(T)} ${T<0 ? 'min' : 'plus'}-soldaatje${Math.abs(T)===1 ? '' : 's'} over.` : 'Tegengestelde legers vechten: alle soldaatjes vormen nulparen. Er blijft niets over.'), vak);
+    mQ(vak, st, save, id + 'u', {noCL:true, html:`${opg} ${isq} {{u:a${o.teken ? ',t' : ''}}}`, check:V=>chkZG(V.a, T),
+      onOk:silent=>{ if(!silent){ if(!o.noCL) CLres(qid, true); if(o.onOk) o.onOk(); } } }); }
   teken(); if(s.f) toonVraag();
+  /* na het vereenvoudigen van het tekenpaar: andere opgave in de tekst en de vraag */
+  return { zet(txt){ opg = txt; kaal = true; tip1.innerHTML = lTip(); teken(); if(s.f && !vak.querySelector('.fb.ok')){ vak.innerHTML = ''; toonVraag(); } } };
 }
+
+/* korte instructievideo: zo stel je de legers op */
+const LEGERVIDEO = 'legers.mp4';
+function legerVideo(b){ const w = el('div', 'm5-vid'), k = el('button', 'btn ghost', '🎬 Bekijk hoe je de legers opstelt'); k.type = 'button'; k.setAttribute('aria-expanded', 'false'); w.append(k); b.append(w);
+  k.addEventListener('click', () => { let v = w.querySelector('video');
+    if(v){ v.pause(); v.remove(); k.setAttribute('aria-expanded', 'false'); return; }
+    v = el('video'); v.src = LEGERVIDEO; v.controls = true; v.playsInline = true; v.muted = true; v.preload = 'auto'; v.setAttribute('aria-label', 'instructievideo: de legers opstellen'); w.append(v); k.setAttribute('aria-expanded', 'true');
+    const p = v.play(); if(p && p.catch) p.catch(() => {}); }); }
 
 /* ---------- piramide: elk vak is de som (of het product) van de twee vakken eronder; de leerling typt elk getal, met een minteken als het negatief is ---------- */
 /* basis: getallen onderaan; open: indexen (rij*10 + kolom, rij 0 = onderaan) die de leerling invult; o.op: '+' of '·' */
@@ -1964,7 +2007,7 @@ function thermoPaar(o){ /* o: {lo, hi, t1, t2 (stand rechts of null), voor:[icoo
   h += `<line class="th-start" x1="${c2-64}" y1="${fx(Y(o.t1))}" x2="${c2+12}" y2="${fx(Y(o.t1))}"/>`;
   if(o.t2!=null && o.t2!==o.t1){ const x = c2 - 56, y1 = Y(o.t1), y2 = Y(o.t2), op = o.t2 > o.t1;
     h += `<line class="th-pijl${o.vl ? ' vl' : ''}" x1="${x}" y1="${fx(y1)}" x2="${x}" y2="${fx(op ? y2 + 9 : y2 - 9)}"/><path class="th-pijlk" d="M${x-7} ${fx(op ? y2 + 11 : y2 - 11)} L${x} ${fx(y2)} L${x+7} ${fx(op ? y2 + 11 : y2 - 11)}z"/>`;
-    h += sT(x - 8, (y1 + y2)/2, (op ? '+' : MIN) + Math.abs(o.t2 - o.t1), 'th-sprong', 'end'); }
+    if(!o.geenGetal) h += sT(x - 8, (y1 + y2)/2, (op ? '+' : MIN) + Math.abs(o.t2 - o.t1), 'th-sprong', 'end'); }
   if(o.t2!=null && !o.vl) h += tag(c2, o.t2, false);
   h += `<rect class="th-raak" x="${c2-70}" y="${THT.top-24}" width="150" height="${THT.bot-THT.top+70}"/>`;
   return `<svg class="mf m5-th2" viewBox="0 0 470 330" role="img" aria-label="twee thermometers: ${o.voor[1]} ${zS(o.t1)} °C">${h}</svg>`;
@@ -2299,8 +2342,21 @@ function schriftFout(host, st, save, id, e){ /* e: {wie, task, lines, wrong, con
   .m5-troep{display:flex; flex-wrap:wrap; gap:2px; align-content:flex-start}
   .m5-sd{width:25px; height:31px; display:inline-block; transition:opacity .3s, transform .15s}
   .m5-sd svg{width:100%; height:100%; display:block}
-  .m5-sd.dood{opacity:.15; filter:grayscale(1)} .m5-sd.raak{animation:m5-poef .5s ease-in forwards}
-  @keyframes m5-poef{50%{transform:scale(1.25) rotate(-8deg)} to{opacity:.15; filter:grayscale(1); transform:none}}
+  .m5-sd.dood{opacity:.15; filter:grayscale(1)}
+  .m5-kamp[data-k="0"] .m5-sd.raak{animation:m5-aanval0 .7s ease-in-out forwards} .m5-kamp[data-k="1"] .m5-sd.raak{animation:m5-aanval1 .7s ease-in-out forwards}
+  @keyframes m5-aanval0{40%{transform:translateX(9px) scale(1.2)} 55%{transform:translateX(9px) scale(1.3) rotate(-14deg)} to{opacity:.15; filter:grayscale(1); transform:none}}
+  @keyframes m5-aanval1{40%{transform:translateX(-9px) scale(1.2)} 55%{transform:translateX(-9px) scale(1.3) rotate(14deg)} to{opacity:.15; filter:grayscale(1); transform:none}}
+  .m5-kamp{position:relative; z-index:0} .m5-kamp[data-k="1"]{z-index:1}
+  .m5-kamp.leeg{background:#f1f4f4; border-color:#b9c6c7} .m5-kamp.leeg .m5-kkop{color:#4f6668} .m5-lrij.leeg{background:#f1f4f4}
+  .m5-kamp.nieuw{animation:m5-groei .5s ease-out} @keyframes m5-groei{from{transform:scale(.96)} 60%{transform:scale(1.03)} to{transform:none}}
+  .m5-sd.bij{animation:m5-bij .45s ease-out both} @keyframes m5-bij{from{opacity:0; transform:translateY(-10px) scale(.4)} to{opacity:1; transform:none}}
+  .m5-vs.samen{animation:m5-bots .4s ease-in-out 2 alternate}
+  .m5-lkies{display:inline-flex; gap:.25rem} .m5-lgetal{min-width:4.2rem}
+  .m5-lrij .m5-lsrt{background:#fff !important; color:#173436 !important; border:2px solid #b9c6c7 !important}
+  .m5-lrij .m5-lsrt.plus[aria-pressed="true"]{background:#d62828 !important; border-color:#d62828 !important; color:#fff !important}
+  .m5-lrij .m5-lsrt.min[aria-pressed="true"]{background:#1d4ed8 !important; border-color:#1d4ed8 !important; color:#fff !important}
+  .m5-lact{gap:.5rem}
+  .m5-vid{margin:.2rem 0 .6rem} .m5-vid video{display:block; width:100%; max-width:620px; margin-top:.5rem; border-radius:.7rem; border:1px solid var(--border); background:#fff}
   .m5-kleeg{margin:auto; text-align:center; font-size:.8rem; font-style:italic; color:#4f6668}
   .m5-vs{display:flex; align-items:center; font-size:1.5rem} .m5-vs.vecht{animation:m5-bots .3s ease-in-out infinite alternate}
   @keyframes m5-bots{to{transform:scale(1.3)}}
@@ -2349,7 +2405,7 @@ function schriftFout(host, st, save, id, e){ /* e: {wie, task, lines, wrong, con
   .bg-tp{display:inline-flex; gap:.15rem; font:inherit; font-weight:900; padding:0 .3rem; border:2px dashed #e0a800; border-radius:.45rem; background:#fff4e0; color:#173436; cursor:pointer; line-height:1.25; animation:m5-puls 1.6s ease-in-out infinite}
   .bg-tp:hover, .bg-tp:focus-visible{border-style:solid; outline:none}
   @keyframes m5-puls{50%{box-shadow:0 0 0 4px rgba(252,175,23,.35)}}
-  @media (prefers-reduced-motion:reduce){ .bg-tp, .m5-vs.vecht, .m5-juist{animation:none} }
+  @media (prefers-reduced-motion:reduce){ .bg-tp, .m5-vs.vecht, .m5-vs.samen, .m5-juist, .m5-sd.bij, .m5-kamp.nieuw{animation:none} }
   .m5-schrift{position:relative; background:#fffef7; border:1px solid #ece6c8; border-radius:.8rem; padding:.8rem 1rem 1.4rem 3rem; color:#3a3a3a; background-image:linear-gradient(to right, transparent 2.1rem, #f3b4b4 2.1rem 2.2rem, transparent 2.2rem), repeating-linear-gradient(to bottom, transparent 0 2.45rem, #dbe7ef 2.45rem 2.5rem); min-height:12rem}
   .sj-naam{font-size:.85rem; color:#4f6668; font-weight:700; margin-bottom:.4rem; font-family:inherit}
   .sj-r{display:block; width:100%; text-align:left; font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive; font-size:1.35rem; line-height:2.5rem; min-height:2.5rem; background:transparent; border:0; border-radius:.4rem; color:#2b3a55; padding:0 .4rem}
@@ -2373,6 +2429,111 @@ function schriftFout(host, st, save, id, e){ /* e: {wie, task, lines, wrong, con
   .mf .sd-w{font-size:12px; font-weight:800; fill:var(--ink)} .mf .sd-x{font-size:12px; font-weight:700; fill:var(--accent-dark)}
   .m5-tl{width:100%; height:auto; display:block}
   @media (max-width:600px){ .m5-bs small{display:none} .m5-kamp{min-height:120px} .m5-lnaam{min-width:0; flex:1 1 100%} }
+  `; const s = document.createElement('style'); s.textContent = css; document.head.append(s); })();
+/* ============================================================
+   TEKENPAREN AANKLIKKEN, DAN KIEZEN: GETALLENAS OF LEGERTJES
+   tekenParen: de leerling klikt in de opgave op een tekenpaar (bv. − (−), kiest het nieuwe teken
+   en ziet de twee tekens samensmelten tot één teken.
+   manierKies: daarna oplossen op de getallenas of met legertjes (gelijke legers voegen samen, tegengestelde vechten).
+   ============================================================ */
+let tpTeller = 0;
+const tkS = x => x==='+' ? '+' : MIN;
+/* het nieuwe teken van een tekenpaar: op is '+' of '−', c het getal tussen haakjes */
+const paarTeken = (op, c) => (op==='+') === (c>0) ? '+' : '-';
+/* uitleg bij een verkeerde keuze */
+const paarWaarom = (op, c) => op==='+' ? (c>0 ? 'Plus en plus: twee gelijke tekens worden +.' : 'Plus en min: twee verschillende tekens worden −.')
+  : (c>0 ? 'Min en plus: twee verschillende tekens worden −.' : 'Min en min: twee gelijke tekens worden +. Een negatief getal aftrekken maakt de uitkomst groter.');
+/* de opgave na het vereenvoudigen */
+const paarKaal = (a, T) => zS(a) + T.map(([op, c]) => ` ${tkS(paarTeken(op, c))} ${dz(Math.abs(c))}`).join('');
+/* o: {a, T:[[op, c], ...], onKlaar(silent), noCL, nr} */
+function tekenParen(host, st, save, id, o){
+  const qid = QID(id); if(!QZ && !o.noCL) CLvraag(qid);
+  const s = st[id] || (st[id] = {d:[]}); const T = o.T, nw = T.map(([op, c]) => paarTeken(op, c));
+  const box = el('div', 'm5-tpbox'), uit = el('div', 'm5-tpuit'), keuze = el('div', 'm5-tpkeus'), fb = el('div', 'fb');
+  box.append(uit, keuze, fb); host.append(box);
+  let act = null, net = -1; const tipId = String(++tpTeller);
+  const klaar = () => T.every((_, k) => s.d[k]);
+  function teken(){
+    const oud = zS(o.a) + T.map(([op, c]) => ` ${op==='+' ? '+' : MIN} (${c<0 ? MIN : '+'}${dz(Math.abs(c))})`).join('');
+    uit.innerHTML = (o.nr ? `<span class="q-num">${o.nr}</span>` : '') + (klaar() ? `<span class="m5-tpoud">${oud}</span><span class="m5-tpbr"></span><span class="m5-tppijl">→</span>` : '') + `<span>${zS(o.a)}</span>` + T.map(([op, c], k) => s.d[k]
+      ? `<span class="m5-tp1${k===net ? ' nieuw' : ''}">${tkS(s.d[k])}</span><span>${dz(Math.abs(c))}</span>`
+      : `<button type="button" class="m5-tp${k===act ? ' act' : ''}" data-k="${k}" aria-label="tekenpaar ${op==='+' ? 'plus' : 'min'} ${c<0 ? 'min' : 'plus'}"><span>${tkS(op==='+' ? '+' : '-')}</span><span class="hk">(</span><span>${c<0 ? MIN : '+'}</span></button><span>${dz(Math.abs(c))}</span><span class="hk">)</span>`).join('');
+    uit.querySelectorAll('.m5-tp').forEach(x => x.addEventListener('click', () => { act = +x.dataset.k; fb.className = 'fb'; fb.textContent = ''; teken(); }));
+    net = -1;
+    if(act!=null){ const [op, c] = T[act];
+      keuze.innerHTML = `<span>Welk teken komt in de plaats van <b class="m5-tpv">${tkS(op==='+' ? '+' : '-')} (${c<0 ? MIN : '+'}</b>?</span><button type="button" class="btn m5-tpk" data-s="+" aria-label="plus">+</button><button type="button" class="btn m5-tpk" data-s="-" aria-label="min">${MIN}</button>`;
+      keuze.querySelectorAll('.m5-tpk').forEach(x => x.addEventListener('click', () => kies(x.dataset.s))); }
+    else { keuze.innerHTML = klaar() ? '' : `<span class="m5-tpw">👆 ${o.keuzeTip || `Klik op ${T.length>1 ? 'een tekenpaar' : 'het tekenpaar'}: twee tekens die naast elkaar staan.`}</span>`; tipEenKeer(); } }
+  /* de tip staat maar één keer per onderdeel: bij het eerste tekenpaar van de eerste kaart (Springen op de getallenas); daarna volstaat de gestippelde kader */
+  function tipEenKeer(){ const w = keuze.querySelector('.m5-tpw'); if(!w) return;
+    const c = box.closest('.card'); if(!c){ w.hidden = true; setTimeout(() => { if(keuze.contains(w)) { w.hidden = false; tipEenKeer(); } }); return; }
+    const sec = c.closest('section'), eerste = sec && [...sec.querySelectorAll('.card')].find(k => k.querySelector('.m5-tpbox'));
+    if((eerste && eerste!==c) || (c.dataset.tpTip && c.dataset.tpTip!==tipId)) w.remove(); else c.dataset.tpTip = tipId; }
+  function kies(sg){ const k = act, [op, c] = T[k];
+    if(sg===nw[k]){ s.d[k] = sg; net = k; act = null; fb.className = 'fb'; fb.textContent = ''; save(); teken();
+      if(klaar()){ if(!o.noCL) CLres(qid, true); if(o.onKlaar) o.onKlaar(false); } }
+    else { fb.className = 'fb bad'; fb.innerHTML = `❌ ${paarWaarom(op, c)}`; if(!o.noCL) CLres(qid, false);
+      keuze.classList.remove('schud'); void keuze.offsetWidth; keuze.classList.add('schud'); } }
+  teken(); if(klaar() && o.onKlaar) o.onKlaar(true);
+  return box;
+}
+
+/* een som x + y in een reeks; is y negatief, dan mag de leerling het tekenpaar + (− eerst aanklikken en vereenvoudigen.
+   q: de opties van mQ zonder html en nr */
+const PAARTIP = 'Wil je eerst vereenvoudigen? Klik op het tekenpaar.';
+function somMetPaar(g, st, save, id, nr, x, y, q, hulp){ const it = uitMetPaar(g, st, save, id, nr, x, '+', y, q);
+  /* hulp: getallenas en legertjes als hulpknop onder de vraag */
+  if(hulp) manierKies(it, st, save, id + 'h', {a:x, b:y, txt:y<0 ? paarKaal(x, [['+', y]]) : somT(x, y), hulp:true}); }
+/* algemeen: x op (y) met op '+' of '−'; voor: tekst boven de opgave (vraagstuk) */
+function uitMetPaar(g, st, save, id, nr, x, op, y, q, voor){
+  const it = el('div', 'q m5-tpitem'); g.append(it);
+  if(voor) it.append(el('div', 'm5-tpvoor', (nr ? `<span class="q-num">${nr}</span>` : '') + voor));
+  const n2 = voor ? '' : nr;
+  if(y>=0) it.append(el('div', 'm5-tpuit', (n2 ? `<span class="q-num">${n2}</span>` : '') + `${zS(x)} ${op==='+' ? '+' : MIN} ${dz(y)}`));
+  else tekenParen(it, st, save, id + 'p', {a:x, T:[[op, y]], nr:n2, noCL:true, keuzeTip:PAARTIP});
+  mQ(it, st, save, id, Object.assign({html:`${isq} {{u:a}}`}, q)); return it;
+}
+/* boven een getallenas of legertjes: de opgave; met een negatieve tweede term is het tekenpaar aanklikbaar en past w zich aan */
+function opgMetPaar(top, st, save, id, x, y, w){
+  if(y<0) tekenParen(top, st, save, id, {a:x, T:[['+', y]], noCL:true, keuzeTip:PAARTIP, onKlaar:() => w.zet(paarKaal(x, [['+', y]]))});
+  else top.append(el('div', 'm5-tpuit', somT(x, y)));
+}
+
+/* kies je manier: getallenas of legertjes, voor de som a + b (b met teken). o: {a, b, txt, onOk, open} (open: beide knoppen, anders als hulp) */
+function manierKies(host, st, save, id, o){
+  const s = st[id] || (st[id] = {}); const bar = el('div', 'm5-manier'), plek = el('div'); host.append(bar, plek);
+  const M = [['as', '📏 Op de getallenas'], ['leger', '🪖 Met legertjes']];
+  function teken(){ bar.innerHTML = (o.vraag ? `<span class="m5-mvraag">${o.vraag}</span>` : '') + M.map(([k, t]) => `<button type="button" class="btn ghost${o.hulp ? ' m5-hulpk' : ''}" data-m="${k}" aria-pressed="${s.m===k}">${o.hulp ? '💡 ' : ''}${o.hulp ? t.replace(/^\S+ /, '') : t}</button>`).join('');
+    bar.querySelectorAll('button').forEach(x => x.addEventListener('click', () => { s.m = s.m===x.dataset.m && o.hulp ? null : x.dataset.m; save(); teken(); toon(); })); }
+  function toon(){ plek.innerHTML = ''; if(!s.m) return;
+    const opt = {a:o.a, b:o.b, txt:o.txt, noCL:true, teken:false, onOk:o.onOk, zelf:2};   /* na de basis kiest de leerling zelf de soort legers en samenvoegen of vechten */
+    if(s.m==='as') sprongAs(plek, st, save, id + 'as', opt); else legertjes(plek, st, save, id + 'lg', opt); }
+  teken(); toon();
+}
+
+(function(){ const css = `
+  .m5-tpbox{margin:.3rem 0}
+  .m5-tpuit{display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; font-size:1.9rem; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.4}
+  .m5-tp{font:inherit; color:inherit; background:var(--card, #fff); border:2px dashed var(--accent); border-radius:.6rem; padding:0 .3rem; cursor:pointer; display:inline-flex; gap:.2rem; align-items:center; line-height:1.3}
+  .m5-tp:hover, .m5-tp:focus-visible{border-style:solid; background:var(--zone-bg)}
+  .m5-tp.act{border-style:solid; border-color:#FCAF17; background:#fff3d6; color:#1d2b2e}
+  .hk{font-weight:400; opacity:.7}
+  .m5-tp1{display:inline-block; color:var(--accent-dark)}
+  .m5-tp1.nieuw{animation:m5-smelt .7s ease-out}
+  @keyframes m5-smelt{0%{transform:scale(2.1) rotate(-12deg); color:#FCAF17} 60%{transform:scale(.9)} 100%{transform:none}}
+  .m5-tpkeus{display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-top:.45rem; min-height:2.4rem; font-size:1.05rem}
+  .m5-tpk{font-size:1.6rem; min-width:3.2rem; line-height:1.1; padding:.25rem .6rem}
+  .m5-tpv{white-space:nowrap}
+  .m5-tpw{color:var(--ink-soft)}
+  .m5-tpvoor{font-size:1rem; line-height:1.4}
+  .m5-tpkeus:empty, .m5-tpbox .fb:empty{display:none}
+  .m5-tpoud{color:var(--ink-soft); font-weight:600; font-size:.8em} .m5-tpbr{flex-basis:100%; height:0} .m5-tppijl{color:var(--accent-dark); font-size:.8em; margin:0 .15rem}
+  .schud{animation:m5-schud .35s}
+  @keyframes m5-schud{25%{transform:translateX(-6px)} 75%{transform:translateX(6px)}}
+  .m5-manier{display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:.6rem 0 .3rem}
+  .m5-manier .btn.ghost[aria-pressed="true"]{--fill:var(--accent); --el:var(--accent); --er:var(--accent); background:var(--accent); color:#fff}
+  .m5-mvraag{font-weight:700; flex:1 1 100%}
+  @media (max-width:600px){ .m5-tpuit{font-size:1.5rem} .m5-vrij{grid-template-columns:1fr auto} .m5-vnaam{grid-column:1 / -1} }
   `; const s = document.createElement('style'); s.textContent = css; document.head.append(s); })();
 /* ============================================================
    1A MODULE 5 · GEREEDSCHAP VOOR DE ANDERE ONDERDELEN
@@ -2805,6 +2966,135 @@ SEC.orde = { id:'orde', ic:'z_orde', nav:'Ordenen', title:'Ordenen en de getalle
   .m5-race-kop{display:flex; gap:1rem; align-items:center; font-weight:700; color:var(--accent-dark)} .m5-race-doel{font-size:2rem; color:var(--ink); min-width:3rem; text-align:center}
   `; document.head.append(s); })();
 /* ============================================================
+   EXTRA KAARTEN BIJ DE EERSTE KLEINE TOETS (17 november 2026)
+   Achteraan de onderdelen 1 tot 3 (getal, abs, orde). De korte proeftoets (ktoets) is
+   op vraag van de beheerder weer verwijderd: de gewone proeftoetsen volstaan.
+   Afspraak van de beheerder: oefeningen bij een toets gebruiken ANDERE vraagtypes
+   en contexten dan de toets zelf (niet enkel andere getallen). Daarom: symbolen
+   lezen (niet schrijven), raadsels, waar of niet waar met ≤ en ≥, een getal
+   invullen zodat het klopt, thermometers aflezen en 0 zoeken op een getallenas.
+   ============================================================ */
+const KT = {};
+const KT_LET = ['A', 'B', 'D', 'E'];   /* geen C: lijkt op c */
+
+/* ---------- symbolen lezen: welke zin hoort bij de notatie? ---------- */
+function ktLees(R){
+  const n = R.int(2, 40);
+  return [
+    [`${MIN}${n} ∉ ℕ`, [`${MIN}${n} is geen natuurlijk getal.`, `${MIN}${n} is een natuurlijk getal.`, `ℕ is geen deelverzameling van ${MIN}${n}.`]],
+    ['<i>x</i> ∈ ℤ⁻₀', ['<i>x</i> is een strikt negatief geheel getal.', '<i>x</i> is een negatief geheel getal of 0.', '<i>x</i> is een geheel getal verschillend van 0.']],
+    ['<i>y</i> ∈ ℤ⁺', ['<i>y</i> is een positief geheel getal (0 mag ook).', '<i>y</i> is een strikt positief geheel getal (geen 0).', '<i>y</i> is een negatief geheel getal.']],
+    ['ℤ⁺₀ ⊂ ℤ₀', ['De strikt positieve gehele getallen vormen een deelverzameling van de gehele getallen zonder 0.', 'De gehele getallen zonder 0 vormen een deelverzameling van de strikt positieve gehele getallen.', 'Elk geheel getal zonder 0 is strikt positief.']],
+    ['0 ∉ ℤ₀', ['0 is geen element van de gehele getallen zonder 0.', '0 is een element van de gehele getallen zonder 0.', '0 is geen geheel getal.']],
+    ['ℤ⁻ ⊄ ℕ', ['De negatieve gehele getallen vormen geen deelverzameling van ℕ.', 'Geen enkel negatief geheel getal is een natuurlijk getal.', 'ℕ is geen deelverzameling van de negatieve gehele getallen.']],
+    [`|${MIN}${n}| = ${n}`, [`De absolute waarde van ${MIN}${n} is ${n}.`, `Het tegengestelde van ${MIN}${n} is ${n}.`, `${MIN}${n} is groter dan ${n}.`]],
+    [`${MIN}|${MIN}${n}| = ${MIN}${n}`, [`Het tegengestelde van de absolute waarde van ${MIN}${n} is ${MIN}${n}.`, `De absolute waarde van het tegengestelde van ${MIN}${n} is ${MIN}${n}.`, `Het tegengestelde van ${MIN}${n} is ${MIN}${n}.`]],
+  ];
+}
+function ktLeesQ(g, st, save, id, nr, R, z){ const [sym, opts] = z; const O = R.shuffle(opts.map((h, k) => ['' + k, h]));
+  qChoice(g, st, save, id, { nr, html:`<span class="m5-groot">${sym}</span>`, opts:O, ans:'0', why:opts[0], whyBad:'Lees symbool per symbool: ∈ is een element van, ⊂ is een deelverzameling van. Een 0 onderaan betekent: zonder 0.' }); }
+
+/* ---------- raadsels: wie ben ik? ---------- */
+function ktRaad(R){
+  const a = R.int(2, 30), b = R.int(2, 30), c = R.int(2, 30), d = R.int(2, 30);
+  return R.shuffle([
+    [`Mijn tegengestelde is ${a}.`, [-a]], [`Mijn absolute waarde is ${b} en ik ben negatief.`, [-b]], ['Ik ben gelijk aan mijn tegengestelde.', [0]],
+    [`Mijn absolute waarde is ${c}.`, [c, -c]], [`Het tegengestelde van mijn tegengestelde is ${MIN}${d}.`, [-d]], [`Mijn tegengestelde is ${MIN}${b} en mijn absolute waarde is ${b}.`, [b]]]);
+}
+const ktLeesG = t => { t = String(t||'').toLowerCase().trim(); if(/^geen/.test(t)) return []; const d = t.split(/[;]|\sen\s|\sof\s/).map(x => x.trim()).filter(Boolean); const v = d.map(x => rdZ({t:x, z:true})); return v.some(x => x==null) ? null : v; };
+function ktRaadQ(g, st, save, id, nr, r){ const [tx, S] = r;
+  mQ(g, st, save, id, { nr, html:`<span class="txt">${tx}</span> {{g:a}}`, check:V=>{ const v = ktLeesG((V.a||{}).t); if(v==null) return {info:true, msg:'Typ het getal. Zijn er twee, typ dan bijvoorbeeld 4 of −4.'};
+      const ok = v.length===S.length && S.every(x => v.includes(x)); return ok ? {ok:true} : {ok:false, msg: S.length===2 && v.length===1 ? 'Er is nog een tweede getal.' : ''}; },
+    sol:S.map(zS).join(' of ') }); }
+
+/* ---------- waar of niet waar met <, >, ≤, ≥ ---------- */
+function ktWnw(R){
+  const a = R.int(3, 25), b = R.int(3, 25), c = R.int(2, 20), d = R.int(2, 15);
+  return R.shuffle([
+    [`${MIN}${a + 1} &gt; ${MIN}${a}`, 'n', `${MIN}${a + 1} ligt links van ${MIN}${a}: het is kleiner.`], [`${MIN}${b} ≤ ${MIN}${b}`, 'w', 'Ze zijn gelijk, en ≤ laat gelijk toe.'],
+    [`${MIN}${b} &lt; ${MIN}${b}`, 'n', 'Ze zijn gelijk: dan is &lt; niet waar.'], [`0 ≥ ${MIN}${c}`, 'w', 'Elk negatief getal is kleiner dan 0.'],
+    [`${MIN}(${MIN}${d}) ≥ |${MIN}${d}|`, 'w', `Allebei gelijk aan ${d}.`], [`${MIN}|${MIN}${c}| &gt; ${MIN}${c + 1}`, 'w', `${MIN}${c} ligt rechts van ${MIN}${c + 1}.`],
+    [`|${MIN}${a}| &lt; ${MIN}(+${a})`, 'n', `${a} is groter dan ${MIN}${a}.`], [`${MIN}${d} ≥ ${d}`, 'n', 'Een negatief getal is kleiner dan een positief getal.']]);
+}
+
+/* ---------- vul een getal in zodat het klopt ---------- */
+function ktVul(R){
+  const a = R.int(3, 15), b = R.int(2, 9), c = R.int(10, 40), d = R.int(2, 6);
+  return R.shuffle([
+    [`${MIN}${a + 2} &lt; {{g:a}} &lt; ${MIN}${a}`, x => x > -a - 2 && x < -a, zS(-a - 1)], [`{{g:a}} &lt; ${MIN}${c}`, x => x < -c, `bijvoorbeeld ${zS(-c - 1)}`],
+    [`${MIN}${b} &lt; {{g:a}} &lt; 0`, x => x > -b && x < 0, `bijvoorbeeld ${zS(-1)}`], [`|${MIN}${d}| &lt; {{g:a}} &lt; ${d + 2}`, x => x > d && x < d + 2, '' + (d + 1)],
+    [`{{g:a}} ≤ ${MIN}${c}`, x => x <= -c, `bijvoorbeeld ${zS(-c)}`], [`${MIN}(${MIN}${b}) &gt; {{g:a}} &gt; ${b - 2}`, x => x < b && x > b - 2, '' + (b - 1)]]);
+}
+function ktVulQ(g, st, save, id, nr, v){ const [html, ok, sol] = v;
+  mQ(g, st, save, id, { nr, html, check:V=>{ const x = rdZ(V.a); if(x==null) return {info:true, msg:'Typ één geheel getal.'}; return ok(x) ? {ok:true} : {ok:false, msg:'Dat getal past niet. Denk aan de getallenas: links is kleiner.'}; }, sol }); }
+
+/* ---------- thermometers ---------- */
+function ktThermo(R, n = 4){
+  const steden = R.shuffle(['Oslo', 'Gent', 'Riga', 'Bern', 'Wenen', 'Praag', 'Kiev', 'Lyon']).slice(0, n);
+  const S = new Set(); const T = steden.map(() => { let v; do{ v = 2*R.int(-9, 9); }while(S.has(v)); S.add(v); return v; });
+  const bw = 90, W = bw*n, H = 260, top = 18, bot = 206, lo = -20, hi = 20; let s = '';
+  steden.forEach((naam, i) => { const cx = i*bw + 52, Y = v => bot - (v - lo)/(hi - lo)*(bot - top);
+    s += `<rect x="${cx - 7}" y="${top - 8}" width="14" height="${bot - top + 16}" rx="7" fill="#fff" stroke="#333" stroke-width="1.2"/>`;
+    s += `<circle cx="${cx}" cy="${bot + 17}" r="13" fill="#e8742c" stroke="#333" stroke-width="1.2"/><rect x="${cx - 4}" y="${fx(Y(T[i]))}" width="8" height="${fx(bot + 8 - Y(T[i]))}" fill="#e8742c"/>`;
+    for(let v = lo; v <= hi; v += 2){ const lang = v % 10===0; s += `<line x1="${cx + 7}" y1="${fx(Y(v))}" x2="${cx + (lang ? 19 : 13)}" y2="${fx(Y(v))}" stroke="#333" stroke-width="1"/>`; if(lang) s += `<text x="${cx - 12}" y="${fx(Y(v))}" text-anchor="end" dominant-baseline="central" font-size="12" fill="#173436">${zS(v)}</text>`; }
+    s += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="14" font-weight="700" fill="#173436">${naam}</text>`; });
+  return {svg:`<svg class="mf" viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${n} thermometers">${s}</svg>`, steden, T};
+}
+
+/* ---------- getallenas: zoek de stap en 0 ---------- */
+function ktZoek0(R){
+  const stap = R.pick([2, 3, 4, 5, 10]), n = 12, k0 = R.int(8, 11); const W = k => (k - k0)*stap;
+  const kA = R.int(1, 3), kB = kA + R.int(3, 5);
+  const W2 = 640, pad = 30, X = k => pad + k*(W2 - 2*pad)/n;
+  let s = `<line class="as-l" x1="${pad-14}" y1="60" x2="${W2-pad+12}" y2="60"/><path class="as-pk" d="M${W2-pad+18} 60 l-9 -5 v10z"/>` + sT(W2-pad+12, 82, 'ℤ', 'k');
+  for(let k=0; k<=n; k++) s += `<line class="as-t" x1="${fx(X(k))}" y1="53" x2="${fx(X(k))}" y2="67"/>`;
+  [[kA, 'A'], [kB, 'B']].forEach(([k, l]) => { s += `<circle class="as-p" cx="${fx(X(k))}" cy="60" r="7"/>` + sT(X(k), 38, l, 'as-lab') + sT(X(k), 84, zS(W(k)), 'k'); });
+  return {svg:svgWrap(W2, 100, s, {alt:'getallenas met twee punten A en B, 0 staat er niet op', maxw:640, cls:'m5-as'}), stap, A:W(kA), B:W(kB), kA, kB, k0};
+}
+
+/* ============================================================ kaarten */
+KT.lees = { title:'Symbolen lezen', lvl:2,
+  instr:'Welke zin hoort bij de symbolen? Lees symbool per symbool.',
+  build(b, st, save){ const R = makeR(st); const L = R.shuffle(ktLees(R)).slice(0, 5);
+    reeks(b, L.length, (g, i, nr) => ktLeesQ(g, st, save, 's' + i, nr, R, L[i]), {een:true}); } };
+
+KT.raad = { title:'Wie ben ik?', lvl:2,
+  instr:'Zoek het getal. Zijn er twee getallen mogelijk, typ ze dan allebei, bijvoorbeeld 4 of −4.',
+  build(b, st, save){ const R = makeR(st); const L = ktRaad(R).slice(0, 5);
+    reeks(b, L.length, (g, i, nr) => ktRaadQ(g, st, save, 'r' + i, nr, L[i]), {een:true}); } };
+
+KT.wnw = { title:'Waar of niet waar: <, >, ≤ en ≥', lvl:2,
+  instr:'≤ betekent "kleiner dan of gelijk aan", ≥ "groter dan of gelijk aan". Reken eerst elke kant uit.',
+  build(b, st, save){ const R = makeR(st); const L = ktWnw(R).slice(0, 6);
+    reeks(b, L.length, (g, i, nr) => { const [h, ans, why] = L[i]; qChoice(g, st, save, 'w' + i, { nr, html:`<span class="m5-groot">${h}</span>`, opts:WNW, ans, why }); }); } };
+
+KT.vul = { title:'Vul een getal in zodat het klopt', lvl:2,
+  instr:'Typ één geheel getal dat past. Soms zijn er meer mogelijkheden: één is genoeg.',
+  build(b, st, save){ const R = makeR(st); const L = ktVul(R).slice(0, 6);
+    reeks(b, L.length, (g, i, nr) => ktVulQ(g, st, save, 'v' + i, nr, L[i])); } };
+
+KT.thermo = { title:'Lees de thermometers af', lvl:1,
+  instr:'Lees elke temperatuur af. Elk klein streepje is 2 graden.',
+  build(b, st, save){ const R = makeR(st); const Th = ktThermo(R); const P = paneel(b, 'breed-l'); P.vis.innerHTML = Th.svg;
+    const g = el('div', 'm4-items een'); P.stap.append(g);
+    Th.steden.forEach((s, i) => mQ(g, st, save, 't' + i, { nr:'abcd'[i] + ')', html:`<span class="txt">${s}:</span> {{u:a}} <span class="txt">°C</span>`, check:V=>chkG(V.a, Th.T[i], [[Th.T[i]/2, 'Elk klein streepje is 2 graden, niet 1.']]), sol:zS(Th.T[i]) + ' °C' }));
+    const koud = Th.steden[Th.T.indexOf(Math.min(...Th.T))];
+    const r = el('div', 'm4-wn'); g.append(r);
+    qChoice(r, st, save, 'k', { nr:'e)', html:'Waar is het het koudst?', opts:Th.steden.map(s => [s, s]), ans:koud, why:`${zS(Math.min(...Th.T))} °C is de laagste temperatuur.` }); } };
+
+KT.zoek0 = { title:'Zoek 0 op de getallenas', lvl:2,
+  instr:'0 staat niet op deze getallenas. Zoek eerst hoeveel één streepje waard is.',
+  build(b, st, save){ const R = makeR(st); const Z = ktZoek0(R); b.append(el('div', 'm4-vis', Z.svg));
+    const hint = [`Van A naar B zijn er ${Z.kB - Z.kA} streepjes.`, `Het verschil is ${zS(Z.B)} ${MIN} ${zP(Z.A)} = ${(Z.kB - Z.kA)*Z.stap}.`, `Eén streepje is ${(Z.kB - Z.kA)*Z.stap} : ${Z.kB - Z.kA} = ${Z.stap}.`];
+    const g = el('div', 'm4-items een'); b.append(g);
+    mQ(g, st, save, 'st', { nr:'a)', html:`<span class="txt">Eén streepje is</span> {{u:a}}`, check:V=>chkG(V.a, Z.stap), hint, sol:hint.join(' ') });
+    mQ(g, st, save, 'n0', { nr:'b)', html:`<span class="txt">Hoeveel streepjes rechts van B ligt 0?</span> {{u:a}}`, check:V=>chkG(V.a, Z.k0 - Z.kB), sol:`${zS(-Z.B)} : ${Z.stap} = ${Z.k0 - Z.kB}` });
+    mQ(g, st, save, 'l1', { nr:'c)', html:`<span class="txt">Welk getal ligt 2 streepjes links van A?</span> {{u:a}}`, check:V=>chkG(V.a, Z.A - 2*Z.stap), sol:zS(Z.A - 2*Z.stap) }); } };
+
+SEC.getal.cards.push(KT.lees);
+SEC.abs.cards.push(KT.raad);
+SEC.orde.cards.push(KT.wnw, KT.vul, KT.thermo, KT.zoek0);
+/* ============================================================
    ONDERDEEL · OPTELLEN VAN GEHELE GETALLEN
    basis: getallen tot 20, oefenen: tot 100, verdieping: groter en redeneren
    ============================================================ */
@@ -2830,7 +3120,7 @@ function somHint(a, b, tv){
   const vtk = T<0 ? MIN : '+';
   return [s1, {u:'Vul aan.', line:`${somT(a, b)} ${isq} ${vtk} (${reken}) ${isq} {{u:a${u}}}`, check:V=>chkZG(V.a, T), show:`${somT(a, b)} ${isq} ${vtk} (${reken}) ${isq} ${zS(T)}`}];
 }
-const somMeer = (a, b) => host => { host.innerHTML = '<p>Op de getallenas: start bij ' + zS(a) + ' en spring ' + Math.abs(b) + (b<0 ? ' naar links.' : ' naar rechts.') + '</p>' + asSvg(Object.assign(asBereik([a, a+b]), {W:480, sprongen:[{van:a, naar:a+b, lab:'+ ' + zP(b), cls:b<0 ? 'neg' : 'pos'}], punten:[{x:a, cls:'start'}, {x:a+b}], maxw:520})); };
+const somMeer = (a, b) => host => { host.innerHTML = '<p>Op de getallenas: start bij ' + zS(a) + ' en spring ' + Math.abs(b) + (b<0 ? ' naar links.' : ' naar rechts.') + '</p>' + asSvg(Object.assign(asBereik([a, a+b]), {W:480, sprongen:[{van:a, naar:a+b, lab:sprLab(b), cls:b<0 ? 'neg' : 'pos'}], punten:[{x:a, cls:'start'}, {x:a+b}], maxw:520})); };
 
 const OP = {};
 /* ---------- 1 ontdek het patroon ---------- */
@@ -2843,7 +3133,7 @@ OP.patroon = { title:'Ontdek het patroon', lvl:1,
     stapKop(P.stap, 1, 'Reken uit, van boven naar onder.'); const lijst = el('div'), g = el('div'); P.stap.append(lijst, g);
     const k2 = stapKop(P.stap, 2, 'Wat valt je op?'); const bes = el('div'); P.stap.append(bes);
     const fig = (anim) => { const i = st.i ? st.i - 1 : null; const pt = [{x:a, cls:'start'}]; B.forEach((x, j) => { if(j < st.i && x) pt.push({x:a + x}); });
-      const sp = i!=null && B[i] ? [{van:a, naar:a + B[i], lab:'+ ' + zP(B[i]), cls:B[i]<0 ? 'neg' : 'pos', nieuw:anim}] : [];
+      const sp = i!=null && B[i] ? [{van:a, naar:a + B[i], lab:sprLab(B[i]), cls:B[i]<0 ? 'neg' : 'pos', nieuw:anim}] : [];
       staaf.innerHTML = staafSvg({lab:B.map(x => '+ ' + zP(x)), w:B.map((x, j) => j < st.i ? a + x : null), lo, hi, nu:st.i, nieuw:anim ? st.i - 1 : -1});
       figH.innerHTML = asSvg(Object.assign({}, ber, {W:440, punten:pt, sprongen:sp, alt:'getallenas met de uitkomsten', maxw:520}));
       uitl.innerHTML = i==null ? `Start bij <b>${zS(a)}</b>.` : B[i]>0 ? `${zP(B[i])} optellen: ${B[i]} naar <b>rechts</b>.` : B[i]<0 ? `${zP(B[i])} optellen: ${-B[i]} naar <b>links</b>.` : '0 optellen: je blijft staan.'; };
@@ -2863,29 +3153,34 @@ OP.patroon = { title:'Ontdek het patroon', lvl:1,
 
 /* ---------- 2 springen op de getallenas ---------- */
 OP.sprong = { title:'Springen op de getallenas', lvl:1,
-  instr:'Klik eerst op het startgetal. Sleep dan zoveel stappen als de tweede term: naar rechts als die positief is, naar links als die negatief is.',
+  instr:'Staan er twee tekens na elkaar? Klik erop en vereenvoudig. Klik dan op het startgetal en sleep zoveel stappen als de tweede term: naar rechts bij plus, naar links bij min.',
   build(b, st, save){
     const R = makeR(st); const P = [somPaar(R, 'pn', 9), somPaar(R, 'np', 9), somPaar(R, 'zz', 6)]; if(st.i==null) st.i = 0;
     const lijst = el('div', 'm5-gedaan'), host = el('div'); b.append(lijst, host);
-    const toon = () => { lijst.innerHTML = P.slice(0, st.i).map(([x, y]) => `<span class="m5-ok">✓ ${somT(x, y)} = ${zS(x + y)}</span>`).join('');
+    const toon = () => { lijst.innerHTML = P.slice(0, st.i).map(([x, y]) => `<span class="m5-ok">✓ ${y<0 ? `${somT(x, y)} = ${paarKaal(x, [['+', y]])}` : somT(x, y)} = ${zS(x + y)}</span>`).join('');
       host.innerHTML = '';
       if(st.i < P.length){ host.append(el('div', 'm5-teller', `Opgave ${st.i + 1} van ${P.length}`)); const [x, y] = P[st.i];
-        sprongAs(host, st, save, 's' + st.i, {a:x, b:y, onOk:()=>{ st.i++; save(); setTimeout(toon, 900); }}); }
-      else allesJuist(host, 'Een positief getal optellen: naar <b>rechts</b>. Een negatief getal optellen: naar <b>links</b>.'); };
+        const top = el('div'); host.append(top);
+        const sp = sprongAs(host, st, save, 's' + st.i, {a:x, b:y, onOk:()=>{ st.i++; save(); setTimeout(toon, 900); }});
+        /* negatieve tweede term: het tekenpaar + (− mag je aanklikken en vereenvoudigen; de sprong past zich aan */
+        opgMetPaar(top, st, save, 'p' + st.i, x, y, sp); }
+      else allesJuist(host, 'Eerst het tekenpaar: + (− wordt −. Dan op de getallenas: plus naar <b>rechts</b>, min naar <b>links</b>.'); };
     toon();
   } };
 
 /* ---------- 3 legertjes ---------- */
 OP.leger = { title:'Plus- en min-soldaten', lvl:1,
-  instr:'Een positief getal is een plus-leger, een negatief getal een min-leger. Een plus- en een min-soldaatje samen zijn 0: een nulpaar. Stel de legers op, laat ze vechten en tel wat overblijft.',
+  instr:'Staan er twee tekens na elkaar? Klik erop en vereenvoudig. Een positief getal is een plus-leger, een negatief getal een min-leger. Gelijke legers voegen samen, tegengestelde legers vechten: een plus- en een min-soldaatje samen zijn 0, een nulpaar.',
   build(b, st, save){
     const R = makeR(st); const P = R.shuffle([somPaar(R, 'pn', 8), somPaar(R, 'np', 8), somPaar(R, 'zz', 5)]); if(st.i==null) st.i = 0;
     const lijst = el('div', 'm5-gedaan'), host = el('div'); b.append(lijst, host);
-    const toon = () => { lijst.innerHTML = P.slice(0, st.i).map(([x, y]) => `<span class="m5-ok">✓ ${somT(x, y)} = ${zS(x + y)}</span>`).join('');
+    const toon = () => { lijst.innerHTML = P.slice(0, st.i).map(([x, y]) => `<span class="m5-ok">✓ ${y<0 ? `${somT(x, y)} = ${paarKaal(x, [['+', y]])}` : somT(x, y)} = ${zS(x + y)}</span>`).join('');
       host.innerHTML = '';
       if(st.i < P.length){ host.append(el('div', 'm5-teller', `Opgave ${st.i + 1} van ${P.length}`)); const [x, y] = P[st.i];
-        legertjes(host, st, save, 'l' + st.i, {a:x, b:y, onOk:()=>{ st.i++; save(); setTimeout(toon, 900); }}); }
-      else allesJuist(host, 'Verschillend teken: de nulparen vallen weg en het grootste leger wint. Zelfde teken: de legers voegen samen.'); };
+        const top = el('div'); host.append(top);
+        const lg = legertjes(host, st, save, 'l' + st.i, {a:x, b:y, onOk:()=>{ st.i++; save(); setTimeout(toon, 900); }});
+        opgMetPaar(top, st, save, 'p' + st.i, x, y, lg); }
+      else allesJuist(host, 'Eerst het tekenpaar: + (− wordt −. Gelijke legers voegen samen, tegengestelde legers vechten: de nulparen vallen weg en het grootste leger wint.'); };
     toon();
   } };
 
@@ -2920,8 +3215,8 @@ OP.ber1 = { title:'Bereken', lvl:1,
   build(b, st, save){
     const R = makeR(st); const P = R.shuffle(['zz', 'zz', 'pn', 'pn', 'np', 'np', 'pn', 'pp'].map(k => somPaar(R, k, 20)));
     reeks(b, P.length, (g, i, nr) => { const [x, y] = P[i], T = x + y;
-      mQ(g, st, save, 'b' + i, { nr, html:`${somT(x, y)} ${isq} {{u:a}}`, check:V=>chkGt(V.a, T, [[x - y, 'Je trok af in plaats van op te tellen.'], [Math.sign(T)*(Math.abs(x) + Math.abs(y)), 'De tekens zijn verschillend: trek de absolute waarden van elkaar af.']]),
-        hint:somHint(x, y, true), meer:somMeer(x, y), sol:`${somT(x, y)} ${isq} ${zS(T)}` }); });
+      somMetPaar(g, st, save, 'b' + i, nr, x, y, { check:V=>chkGt(V.a, T, [[x - y, 'Je trok af in plaats van op te tellen.'], [Math.sign(T)*(Math.abs(x) + Math.abs(y)), 'De tekens zijn verschillend: trek de absolute waarden van elkaar af.']]),
+        hint:somHint(x, y, true), meer:somMeer(x, y), sol:`${somT(x, y)} ${isq} ${zS(T)}` }, true); }, {een:true});
   } };
 
 /* ---------- 6 bereken (oefenen) ---------- */
@@ -2930,7 +3225,7 @@ OP.ber2 = { title:'Bereken tot 100', lvl:2,
   build(b, st, save){
     const R = makeR(st); const P = R.shuffle(['zz', 'zz', 'pn', 'pn', 'np', 'np', 'pn', 'np'].map(k => somPaar(R, k, 99)));
     reeks(b, P.length, (g, i, nr) => { const [x, y] = P[i], T = x + y;
-      mQ(g, st, save, 'c' + i, { nr, html:`${somT(x, y)} ${isq} {{u:a}}`, check:V=>chkG(V.a, T, [[x - y, 'Je trok af in plaats van op te tellen.'], [Math.sign(T)*(Math.abs(x) + Math.abs(y)), 'De tekens zijn verschillend: trek de absolute waarden van elkaar af.']]),
+      somMetPaar(g, st, save, 'c' + i, nr, x, y, { check:V=>chkG(V.a, T, [[x - y, 'Je trok af in plaats van op te tellen.'], [Math.sign(T)*(Math.abs(x) + Math.abs(y)), 'De tekens zijn verschillend: trek de absolute waarden van elkaar af.']]),
         hint:somHint(x, y, false), meer:somMeer(x, y), sol:`${somT(x, y)} ${isq} ${zS(T)}` }); });
   } };
 
@@ -3018,7 +3313,7 @@ OP.groot = { title:'Grote getallen', lvl:3,
     const R = makeR(st); const g = () => R.int(12, 950)*R.pick([1, 5, 10]);
     const P = ['zz', 'pn', 'np', 'pn', 'np', 'zz'].map(k => { let x, y; do{ x = g(); y = g(); }while(x===y); return k==='zz' ? [-x, -y] : k==='pn' ? [x, -y] : [-x, y]; });
     reeks(b, P.length, (gg, i, nr) => { const [x, y] = P[i], T = x + y;
-      mQ(gg, st, save, 'g' + i, { nr, html:`${somT(x, y)} ${isq} {{u:a}}`, check:V=>chkG(V.a, T), sol:`${somT(x, y)} ${isq} ${zS(T)}` }); });
+      somMetPaar(gg, st, save, 'g' + i, nr, x, y, { check:V=>chkG(V.a, T), sol:`${somT(x, y)} ${isq} ${zS(T)}` }); });
   } };
 OP.aanvul = { title:'Vul aan zodat het klopt', lvl:3,
   instr:'Welk getal ontbreekt? Een negatief getal na het plusteken mag je met of zonder haakjes typen.',
@@ -3074,8 +3369,10 @@ const CHEAT_OPTEL = `<h3>Spiekbriefje · optellen</h3><table>
   <tr><td>nulpaar</td><td>een getal en zijn tegengestelde samen zijn 0: ${somT(9, -9)} = 0</td></tr>
   <tr><td>haakjes</td><td>een negatief getal na een bewerkingsteken staat tussen haakjes: 4 + (${MIN}9)</td></tr></table>`;
 SEC.optel = { id:'optel', ic:'z_optel', nav:'Optellen', title:'Gehele getallen optellen',
-  tip:'Een positief getal optellen: naar rechts op de getallenas. Een negatief getal optellen: naar links. Een negatief getal na een bewerkingsteken staat tussen haakjes.',
+  tip:'Twee tekens na elkaar? Klik erop en vereenvoudig: + (− wordt −. Daarna op de getallenas: plus naar rechts, min naar links.',
   cheat:CHEAT_OPTEL, cards:[OP.patroon, OP.sprong, OP.leger, OP.regel, OP.ber1, OP.ber2, OP.temp, OP.lift, OP.duik, OP.bank, OP.pir, OP.groot, OP.aanvul, OP.teken, OP.pir2, OP.tijd] };
+/* Ontdek het patroon en Kies de juiste regel zijn verborgen (24 november 2026): getallenas en legertjes tonen het al;: de dubbele tekens worden eerst weggewerkt door het tekenpaar aan te klikken. */
+/* SEC.optel.toon staat in 54_optelvis.js */
 (function(){ const s = document.createElement('style'); s.textContent = `
   .m5-gedaan{display:flex; flex-wrap:wrap; gap:.4rem; margin:.2rem 0 .4rem} .m5-ok{background:var(--ok-bg); color:var(--ok); border-radius:.5rem; padding:.15rem .55rem; font-weight:700}
   .m5-teller{font-size:.85rem; font-weight:700; color:var(--accent-dark); text-transform:uppercase; letter-spacing:.04em}
@@ -3153,8 +3450,8 @@ AF.verschil = { title:'Hoeveel verschil?', lvl:2,
       [`Een duiker zwemt op ${zS(d)} m, een meeuw vliegt op ${m} m boven het water. Hoeveel meter zit er tussen?`, m, d, 'm'],
       [`Een tempel werd gebouwd in ${j} v.C. (${zS(-j)}), een andere in ${k} v.C. (${zS(-k)}). Hoeveel jaar zit er tussen?`, Math.max(-j, -k), Math.min(-j, -k), 'jaar']];
     reeks(b, L.length, (g, i, nr) => { const [tx, hoog, laag, u] = L[i]; const T = hoog - laag;
-      mQ(g, st, save, 'd' + i, { nr, html:`<span class="txt">${tx}</span> ${zS(hoog)} − ${zP(laag)} ${isq} {{u:a}} <span class="txt">${u}</span>`, check:V=>chkG(V.a, T, [[hoog + laag, 'Een negatief getal aftrekken: tel het tegengestelde op.']]),
-        hint:[`${zS(hoog)} − ${zP(laag)} ${isq} ${somT(hoog, -laag)}`], sol:`${zS(hoog)} − ${zP(laag)} ${isq} ${somT(hoog, -laag)} ${isq} ${T}` }); }, {een:true});
+      uitMetPaar(g, st, save, 'd' + i, nr, hoog, '−', laag, { html:`${isq} {{u:a}} <span class="txt">${u}</span>`, check:V=>chkG(V.a, T, [[hoog + laag, 'Een negatief getal aftrekken: tel het tegengestelde op.']]),
+        hint:[`${zS(hoog)} − ${zP(laag)} ${isq} ${somT(hoog, -laag)}`], sol:`${zS(hoog)} − ${zP(laag)} ${isq} ${somT(hoog, -laag)} ${isq} ${T}` }, tx); }, {een:true});
   } };
 /* ---------- verdieping ---------- */
 AF.groot = { title:'Grote getallen', lvl:3,
@@ -3162,7 +3459,7 @@ AF.groot = { title:'Grote getallen', lvl:3,
   build(b, st, save){
     const R = makeR(st); const g = () => R.int(12, 950)*R.pick([1, 5, 10]);
     const P = [[-g(), g()], [g(), -g()], [-g(), -g()], [g(), g()], [-g(), -g()], [-g(), g()]];
-    reeks(b, P.length, (gg, i, nr) => { const [a, c] = P[i]; mQ(gg, st, save, 'g' + i, { nr, html:`${verT(a, c)} ${isq} {{u:a}}`, check:V=>chkG(V.a, a - c), sol:`${verT(a, c)} ${isq} ${somT(a, -c)} ${isq} ${zS(a - c)}` }); });
+    reeks(b, P.length, (gg, i, nr) => { const [a, c] = P[i]; uitMetPaar(gg, st, save, 'g' + i, nr, a, '−', c, { check:V=>chkG(V.a, a - c), sol:`${verT(a, c)} ${isq} ${somT(a, -c)} ${isq} ${zS(a - c)}` }); });
   } };
 AF.slier = { title:'Rekenslierten', lvl:3,
   instr:'Volg de pijlen. Vul elk vak in.',
@@ -3196,12 +3493,12 @@ MA.patroon1 = { title:'Ontdek het patroon (1)', lvl:1,
   instr:'Reken de producten van boven naar onder uit. Kijk hoe de staven veranderen.',
   build(b, st, save){ const R = makeR(st); const a = R.pick([2, 3, 4]);
     patroon(b, st, save, {a, B:[3, 2, 1, 0, -1, -2, -3], op:'·', vraag:'Een positief getal maal een negatief getal is …', opts:[['+', 'positief'], ['-', 'negatief']], ans:'-',
-      why:`Telkens ${a} minder: ${prT(a, -2)} = ${zS(-2*a)}.`, slot:'Positief maal negatief geeft negatief.'}); } };
+      why:`Telkens ${a} minder: ${prT(a, -2)} = ${zS(-2*a)}.`, slot:'Positief maal negatief geeft negatief: 1 minnetje, oneven.'}); } };
 MA.patroon2 = { title:'Ontdek het patroon (2)', lvl:1,
   instr:'Nu is het eerste getal negatief. Reken van boven naar onder.',
   build(b, st, save){ const R = makeR(st); const a = R.pick([-2, -3, -4]);
     patroon(b, st, save, {a, B:[3, 2, 1, 0, -1, -2, -3], op:'·', vraag:'Een negatief getal maal een negatief getal is …', opts:[['+', 'positief'], ['-', 'negatief']], ans:'+',
-      why:`De uitkomsten worden telkens ${-a} groter: ${prT(a, -2)} = ${zS(-2*a)}.`, slot:'Negatief maal negatief geeft positief. Zelfde teken: positief, verschillend teken: negatief.'}); } };
+      why:`De uitkomsten worden telkens ${-a} groter: ${prT(a, -2)} = ${zS(-2*a)}.`, slot:'Negatief maal negatief geeft positief: 2 minnetjes, even. Tel de minnetjes: even geeft positief, oneven geeft negatief.'}); } };
 MA.sprong = { title:'Herhaalde sprongen', lvl:1,
   instr:'4 · (−3) betekent: 4 keer een sprong van −3, vanaf 0. Kijk op de getallenas en vul in.',
   build(b, st, save){
@@ -3229,7 +3526,7 @@ MA.ber = { title:'Bereken', lvl:1,
   } };
 MA.tabel = { title:'Bewerkingstabel', lvl:2,
   instr:'Vul de tabel in: het getal links maal het getal boven.',
-  build(b, st, save){ const R = makeR(st); tabel(b, st, save, 't', {op:'·', rij:R.shuffle([-3, 2, -5, 4, -1].map(x => x*(R.f() < .5 ? 1 : 1))).slice(0, 4), kol:R.shuffle([-2, 6, -7, 3, -9]).slice(0, 4), why:'Zelfde teken: positief, verschillend teken: negatief.'}); } };
+  build(b, st, save){ const R = makeR(st); tabel(b, st, save, 't', {op:'·', rij:R.shuffle([-3, 2, -5, 4, -1].map(x => x*(R.f() < .5 ? 1 : 1))).slice(0, 4), kol:R.shuffle([-2, 6, -7, 3, -9]).slice(0, 4), why:'Vermenigvuldig de absolute waarden en tel de minnetjes: even geeft positief, oneven geeft negatief.'}); } };
 MA.pir = { title:'Productpiramide', lvl:2,
   instr:'Elk vak is het product van de twee vakken eronder. Kies bij elke steen het teken en vul het getal in.',
   build(b, st, save){ const R = makeR(st); const B = [0, 0, 0].map(() => R.sign()*R.int(1, 4)); if(B.every(x => x>0)) B[1] = -B[1];
@@ -3290,7 +3587,7 @@ DE.ber2 = { title:'Bereken met grotere getallen', lvl:2,
   instr:'Bereken. Een negatief getal typ je met een minteken.',
   build(b, st, save){
     const R = makeR(st); const P = [0, 1, 2, 3, 4, 5].map(k => { const c = R.sign()*R.pick([2, 3, 4, 5, 6, 8, 12, 15, 25]), q = R.sign()*R.int(3, 20); return [q*c, c]; });
-    reeks(b, P.length, (g, i, nr) => { const [a, c] = P[i]; mQ(g, st, save, 'c' + i, { nr, html:`${dlT(a, c)} ${isq} {{u:a}}`, check:V=>chkG(V.a, a/c), hint:['Bepaal eerst het teken. Deel dan de absolute waarden.'], sol:`${dlT(a, c)} ${isq} ${zS(a/c)}` }); });
+    reeks(b, P.length, (g, i, nr) => { const [a, c] = P[i]; mQ(g, st, save, 'c' + i, { nr, html:`${dlT(a, c)} ${isq} {{u:a}}`, check:V=>chkG(V.a, a/c), hint:['Stap 1: deel de absolute waarden. Stap 2: tel de minnetjes: even geeft positief, oneven geeft negatief.'], sol:`${dlT(a, c)} ${isq} ${zS(a/c)}` }); });
   } };
 DE.gem = { title:'Gemiddelde temperatuur', lvl:2,
   instr:'Het gemiddelde: tel alle getallen op en deel door het aantal getallen.',
@@ -3306,7 +3603,7 @@ DE.wnw = { title:'Waar of niet waar?', lvl:2,
   build(b, st, save){
     const R = makeR(st); const n = R.int(2, 9);
     const L = R.shuffle([[`0 : ${zP(-n)} ${isq} 0`, 'w', `0 gedeeld door een getal (niet 0) is 0.`], [`${zS(-n)} : 0 ${isq} 0`, 'n', 'Delen door 0 kan niet.'], [`${zS(-n)} : ${zP(-n)} ${isq} 1`, 'w', 'Een getal gedeeld door zichzelf is 1.'], [`${n} : ${zP(-1)} ${isq} ${n}`, 'n', `Delen door ${MIN}1 geeft het tegengestelde: ${zS(-n)}.`],
-      [`${zS(-12)} : 3 ${isq} 3 : ${zP(-12)}`, 'n', 'Bij delen mag je niet wisselen.'], [`${zS(-24)} : ${zP(-6)} ${isq} 24 : 6`, 'w', 'Zelfde teken: het quotiënt is positief.']]).slice(0, 5);
+      [`${zS(-12)} : 3 ${isq} 3 : ${zP(-12)}`, 'n', 'Bij delen mag je niet wisselen.'], [`${zS(-24)} : ${zP(-6)} ${isq} 24 : 6`, 'w', '2 minnetjes: even, dus positief.']]).slice(0, 5);
     reeks(b, L.length, (g, i, nr) => { const [h, ans, why] = L[i]; qChoice(g, st, save, 'w' + i, { nr, html:`<span class="m5-groot">${h}</span>`, opts:WNW, ans, why }); });
   } };
 DE.aanvul = { title:'Vul aan', lvl:3,
@@ -3334,6 +3631,227 @@ SEC.deel = { id:'deel', ic:'z_deel', nav:'Delen', title:'Gehele getallen delen',
   .m5-pijl{font-size:1rem; color:var(--accent-dark); white-space:nowrap}
   `; document.head.append(s); })();
 /* ============================================================
+   AFTREKKEN IN BEELD (24 november 2026, vraag van de beheerder)
+   Opbouw van de basis: tweelingsommen op de getallenas → ontdek de tekenregel (tekenparen aanklikken) → waarom − (− een + wordt (patroon) →
+   twee tekens na elkaar → vereenvoudig en kies je manier → vereenvoudig en reken (hulp via hint) →
+   doe het zelf → vraagstukken. Nieuwe kaarten komen achteraan in SEC.aftrek.cards (opslagsleutel = index);
+   SEC.aftrek.toon bepaalt de volgorde op het scherm.
+   ============================================================ */
+/* een tekenpaar-opgave: a, op ('+' of '−'), c met teken; zo dat de uitkomst klein blijft */
+function paarOpg(R, soort, max){ const a = nz(R, -max, max), c = R.int(2, max); const [op, sg] = soort;
+  return [a, op, sg==='-' ? -c : c]; }
+const PAARSOORT = [['−', '-'], ['+', '-'], ['−', '+'], ['+', '+']];
+const paarBij = (op, c) => op==='+' ? c : -c;   /* wat er na het vereenvoudigen bij a komt */
+const paarTxt = (a, op, c) => `${zS(a)} ${op} (${c<0 ? MIN : '+'}${Math.abs(c)})`;
+
+/* ---------- ontdek de tekenregel: de vier tekenparen aanklikken ---------- */
+AF.regel = { title:'Ontdek de tekenregel', lvl:1,
+  instr:'Klik op elk tekenpaar en kies het teken dat in de plaats komt. De tabel vult zich. Welke regel zie je?',
+  build(b, st, save){
+    const R = makeR(st); const P = R.shuffle([0, 1, 2, 3]).map(k => paarOpg(R, PAARSOORT[k], 9));
+    const Pn = paneel(b); const tab = el('div', 'm5-tregel'); Pn.vis.append(tab);
+    const af = new Set(); const vul = () => { tab.innerHTML = `<table><tr><th>tekenpaar</th><th>wordt</th></tr>${PAARSOORT.map(([op, sg]) => { const k = P.findIndex(([, o, c]) => o===op && (c<0)===(sg==='-')); const ok = af.has(k);
+        return `<tr class="${ok ? 'af' : ''}"><td>${tkS(op==='+' ? '+' : '-')} (${tkS(sg)}</td><td>${ok ? `<b>${tkS(paarTeken(op, sg==='-' ? -1 : 1))}</b>` : '?'}</td></tr>`; }).join('')}</table>` +
+        (af.size===4 ? '<p class="m5-eig-n">De tekenregel</p><p>Twee <b>gelijke</b> tekens worden <b>+</b>.<br>Twee <b>verschillende</b> tekens worden <b>−</b>.</p>' : ''); tab.classList.toggle('af', af.size===4); };
+    stapKop(Pn.stap, 1, 'Klik op het tekenpaar en kies.'); vul();
+    reeks(Pn.stap, P.length, (g, i, nr) => { const [a, op, c] = P[i]; const it = el('div', 'q m5-tpitem'); g.append(it);
+      tekenParen(it, st, save, 'k' + i, {a, T:[[op, c]], nr, onKlaar:s => { af.add(i); vul();
+        if(af.size===4 && !Pn.stap.querySelector('.m5-juist')) allesJuist(Pn.stap, 'Gelijke tekens worden +, verschillende tekens worden −.'); }}); });
+  } };
+
+/* ---------- tweelingsommen: de leerling springt zelf ---------- */
+AF.tweeling.instr = 'Spring de som op de getallenas. Het verschil ernaast is haar tweeling: wat valt je op?';
+AF.tweeling.build = function(b, st, save){
+  const R = makeR(st); const P = [[nz(R, -9, 9), R.int(2, 9)], [nz(R, -9, 9), -R.int(2, 9)], [-R.int(2, 9), -R.int(2, 9)]];
+  naElkaar(b, st, save, P.length, (host, i, klaar) => { const [a, c] = P[i], T = a - c; const tw = el('div');
+    sprongAs(host, st, save, 'g' + i, {a, b:-c, teken:false, onOk:() => toonTw()}); host.append(tw);
+    function toonTw(){ if(tw.firstChild) return;
+      mQ(tw, st, save, 'w' + i, { html:`<span class="txt">De tweeling:</span> ${verT(a, c)} ${isq} {{u:a}}`, check:V=>chkG(V.a, T, [[a + c, 'Kijk naar de sprong: de tweeling landt op hetzelfde getal.']]),
+        onOk:s => { if(!s) klaar(); } }); }
+    if(st['g' + i] && st['g' + i].f>=2) toonTw(); },
+    'Aftrekken is hetzelfde als het tegengestelde optellen: a − b = a + (−b).', P.map(([a, c]) => `${verT(a, c)} = ${somT(a, -c)} = ${zS(a - c)}`));
+};
+
+/* ---------- twee tekens na elkaar: het tekenpaar aanklikken ---------- */
+AF.paar.instr = 'Klik op de twee tekens die naast elkaar staan en kies het teken dat in hun plaats komt. Twee gelijke tekens worden +, twee verschillende tekens worden −. Reken dan uit.';
+AF.paar.build = function(b, st, save){
+  const R = makeR(st); const P = R.shuffle([0, 1, 2, 3, 0, 1]).map(k => paarOpg(R, PAARSOORT[k], 15));
+  reeks(b, P.length, (g, i, nr) => { const [a, op, c] = P[i]; const it = el('div', 'q m5-tpitem'), na = el('div'); g.append(it);
+    tekenParen(it, st, save, 'k' + i, {a, T:[[op, c]], nr, onKlaar:() => { if(na.firstChild) return;
+      mQ(na, st, save, 'r' + i, { html:`${paarKaal(a, [[op, c]])} ${isq} {{u:r}}`, check:V=>chkG(V.r, a + paarBij(op, c)), sol:`${paarTxt(a, op, c)} ${isq} ${paarKaal(a, [[op, c]])} ${isq} ${zS(a + paarBij(op, c))}` }); }});
+    it.append(na); });
+};
+
+/* ---------- vereenvoudig en kies je manier ---------- */
+AF.kies = { title:'Vereenvoudig en kies je manier', lvl:1,
+  instr:'Klik eerst op het tekenpaar en vereenvoudig. Kies dan hoe je het oplost: springen op de getallenas of vechten met legertjes.',
+  build(b, st, save){
+    const R = makeR(st); const P = R.shuffle([0, 1, 2, 3]).map(k => paarOpg(R, PAARSOORT[k], 8));
+    naElkaar(b, st, save, P.length, (host, i, klaar) => { const [a, op, c] = P[i]; const na = el('div');
+      tekenParen(host, st, save, 'p' + i, {a, T:[[op, c]], onKlaar:() => { if(na.firstChild) return;
+        manierKies(na, st, save, 'm' + i, {a, b:paarBij(op, c), txt:paarKaal(a, [[op, c]]), vraag:'Hoe los je het op? Kies je manier.', onOk:klaar}); }});
+      host.append(na); },
+    'Eerst de tekenparen weg, dan is het een gewone som: springen op de getallenas of vechten met legertjes.', P.map(([a, op, c]) => `${paarTxt(a, op, c)} = ${paarKaal(a, [[op, c]])} = ${zS(a + paarBij(op, c))}`));
+  } };
+
+/* ---------- vereenvoudig en reken, getallenas en legertjes als hulp ---------- */
+AF.reken = { title:'Vereenvoudig en reken', lvl:2,
+  instr:'Vereenvoudig het tekenpaar en reken uit. Lukt het niet uit je hoofd? Gebruik de getallenas of de legertjes als hulp.',
+  build(b, st, save){
+    const R = makeR(st); const P = R.shuffle([0, 1, 2, 3, 0, 2]).map(k => paarOpg(R, PAARSOORT[k], 12));
+    reeks(b, P.length, (g, i, nr) => { const [a, op, c] = P[i], T = a + paarBij(op, c); const it = el('div', 'q m5-tpitem'), na = el('div'); g.append(it);
+      tekenParen(it, st, save, 'k' + i, {a, T:[[op, c]], nr, onKlaar:() => { if(na.firstChild) return;
+        mQ(na, st, save, 'r' + i, { html:`${paarKaal(a, [[op, c]])} ${isq} {{u:r}}`, check:V=>chkG(V.r, T), sol:`${paarTxt(a, op, c)} ${isq} ${paarKaal(a, [[op, c]])} ${isq} ${zS(T)}` });
+        manierKies(na, st, save, 'h' + i, {a, b:paarBij(op, c), txt:paarKaal(a, [[op, c]]), hulp:true}); }});
+      it.append(na); }, {een:true});
+  } };
+
+/* ---------- doe het zelf ---------- */
+AF.vrij.title = 'Doe het zelf: bereken tot 100';
+
+/* ---------- vraagstukken ---------- */
+AF.vraag = { title:'Vraagstukken', lvl:2,
+  instr:'Lees goed: wat komt erbij en wat gaat eraf? Bedenk de bewerking en reken uit.',
+  build(b, st, save){
+    const R = makeR(st);
+    const t = -R.int(1, 6), d = R.int(3, 9), sch = R.int(20, 60), sw = R.int(5, 15), p = R.int(2, 9), q = R.int(2, 5), f = -R.int(12, 22), k = R.int(16, 23), du = -R.int(20, 40), st2 = R.int(5, 15), v = R.int(1, 3), n = R.int(4, 6);
+    const L = R.shuffle([
+      [`🌡️ 's Morgens is het ${zS(t)} °C. 's Avonds is het ${d} graden kouder. Hoeveel graden is het 's avonds?`, `${zS(t)} − ${d}`, t - d, '°C'],
+      [`🏦 Lisa heeft een schuld van ${sch} euro: haar saldo is ${zS(-sch)} euro. Haar oma neemt ${sw} euro van die schuld weg. Wat is haar saldo nu?`, `${zS(-sch)} − (${MIN}${sw})`, -sch + sw, 'euro'],
+      [`🎲 Je hebt ${p} punten. De juf schrapt een strafpunt van ${zS(-q)}. Hoeveel punten heb je nu?`, `${p} − (${MIN}${q})`, p + q, 'punten'],
+      [`🧊 In de diepvries is het ${zS(f)} °C, in de keuken ${k} °C. Hoeveel graden is het in de keuken warmer?`, `${k} − (${MIN}${-f})`, k - f, '°C'],
+      [`🤿 Een duiker zwemt op ${zS(du)} m. Ze stijgt ${st2} m. Op welke diepte zwemt ze nu?`, `${zS(du)} + ${st2}`, du + st2, 'm'],
+      [`🛗 Je staat op verdieping ${v}. Je neemt de lift ${n} verdiepingen naar beneden. Op welke verdieping kom je uit?`, `${v} − ${n}`, v - n, '']]).slice(0, 5);
+    reeks(b, L.length, (g, i, nr) => { const [tx, bew, T, u] = L[i];
+      mQ(g, st, save, 'v' + i, { nr, html:`<span class="txt">${tx}</span><span class="m5-nl"></span><span class="txt">Antwoord:</span> {{u:a}} <span class="txt">${u}</span>`, check:V=>chkG(V.a, T),
+        hint:['Teken het op een getallenas of met legertjes: waar begin je, en ga je naar boven of naar beneden?', `De bewerking is ${bew}.`], sol:`${bew} ${isq} ${zS(T)}${u ? ' ' + u : ''}` }); }, {een:true});
+  } };
+
+/* ---------- het verschil in beeld: thermometer, lift, duiker en meeuw ----------
+   o: {soort:'thermo'|'lift'|'zee', hoog, laag, tekst, eh, lo, hi, voor, na, extra, onOk}
+   Stap 1: tel via 0 (van laag tot 0, van 0 tot hoog, samen). Stap 2: schrijf hoog − (laag), klik het tekenpaar en reken. */
+function verschilFig(host, st, save, id, o){
+  const qid = QID(id); if(!QZ) CLvraag(qid);
+  const s = st[id] || (st[id] = {f:0}); const T = o.hoog - o.laag, eh = o.eh ? ` <span class="txt">${o.eh}</span>` : '';
+  const P = paneel(host); const fig = el('div', 'm5-vfig'); P.vis.append(fig);
+  const tekenFig = () => { fig.innerHTML = o.soort==='thermo' ? thermoPaar({lo:o.lo, hi:o.hi, t1:o.laag, t2:o.hoog, voor:o.voor, na:o.na, geenGetal:!s.f})
+    : hoogteSvg({scene:o.soort, lo:o.lo, hi:o.hi, pos:o.soort==='lift' ? o.hoog : o.laag, geest:o.soort==='lift' ? o.laag : null, extra:o.extra}); };
+  tekenFig();
+  P.stap.append(el('p', 'm5-vtekst', o.tekst));
+  stapKop(P.stap, 1, 'Tel in twee stukken: tot 0 en vanaf 0.'); const v1 = el('div'); P.stap.append(v1);
+  const k2 = stapKop(P.stap, 2, 'Schrijf het als aftrekking: grootste min kleinste. Klik op het tekenpaar.'); const v2 = el('div'); P.stap.append(v2); k2.classList.add('uit');
+  mQ(v1, st, save, id + 'a', {noCL:true, html:`<span class="txt">van ${zS(o.laag)} tot 0:</span> {{u:a}}${eh}<span class="m5-nl"></span><span class="txt">van 0 tot ${zS(o.hoog)}:</span> {{u:b}}${eh}<span class="m5-nl"></span><span class="txt">samen:</span> {{u:c}}${eh}`,
+    check:V=>allOf([['a', chkG(V.a, -o.laag, [[o.laag, 'Tel de stappen: het aantal is positief.']])], ['b', chkG(V.b, o.hoog)], ['c', chkG(V.c, T, [[o.hoog + o.laag, 'Tel de twee stukken op.']])]]),
+    hint:[o.soort==='thermo' ? 'Kijk op de thermometers: hoeveel streepjes is het van de lage stand tot 0?' : 'Tel de verdiepingen of de meters tot 0.'],
+    onOk:() => { k2.classList.remove('uit'); if(!s.f){ s.f = 1; save(); tekenFig(); } if(v2.firstChild) return; const na = el('div');
+      tekenParen(v2, st, save, id + 'p', {a:o.hoog, T:[['−', o.laag]], noCL:true, onKlaar:() => { if(na.firstChild) return;
+        mQ(na, st, save, id + 'r', {noCL:true, html:`${paarKaal(o.hoog, [['−', o.laag]])} ${isq} {{u:r}}${eh}`, check:V=>chkG(V.r, T),
+          onOk:silent => { if(!silent){ CLres(qid, true); if(o.onOk) o.onOk(); } } }); }});
+      v2.append(na); } });
+}
+const vsLijst = (L, f) => L.map(x => { const [h, l] = f(x); return `${zS(h)} − (${zS(l)}) = ${zS(h)} + ${-l} = ${zS(h - l)}`; });
+AF.vthermo = { title:'Het verschil op de thermometer', lvl:2,
+  instr:'Hoeveel graden is het warmer geworden? Tel eerst tot 0 en dan verder. Schrijf daarna de aftrekking.',
+  build(b, st, save){
+    const R = makeR(st); const L = [0, 1, 2].map(() => [R.int(2, 13), -R.int(3, 14)]);
+    naElkaar(b, st, save, L.length, (host, i, klaar) => { const [h, l] = L[i];
+      verschilFig(host, st, save, 't' + i, {soort:'thermo', hoog:h, laag:l, lo:-15, hi:15, voor:['🌌', '3.00 uur'], na:['☀️', '14.00 uur'], eh:'°C',
+        tekst:`Om 3.00 uur 's nachts is het <b>${zS(l)} °C</b>. Om 14.00 uur is het <b>${zS(h)} °C</b>. Hoeveel graden is het opgewarmd?`, onOk:klaar}); },
+      'Het verschil is grootste min kleinste. Een negatief getal aftrekken is het tegengestelde optellen.', vsLijst(L, x => x));
+  } };
+AF.vlift = { title:'Het verschil met de lift', lvl:2,
+  instr:'Hoeveel verdiepingen ga je omhoog? Tel eerst tot het gelijkvloers en dan verder. Schrijf daarna de aftrekking.',
+  build(b, st, save){
+    const R = makeR(st); const L = R.shuffle([[R.int(2, 8), -1], [R.int(2, 8), -2], [R.int(2, 8), -3]]);
+    naElkaar(b, st, save, L.length, (host, i, klaar) => { const [h, l] = L[i];
+      verschilFig(host, st, save, 'l' + i, {soort:'lift', hoog:h, laag:l, lo:-3, hi:8, eh:'verdiepingen',
+        tekst:`Je stapt in de lift op <b>parking ${zS(l)}</b> en stapt uit op <b>verdieping ${h}</b>. Hoeveel verdiepingen ga je omhoog?`, onOk:klaar}); },
+      'Van een parking naar een verdieping: tel tot 0 en dan verder. Of reken: grootste min kleinste.', vsLijst(L, x => x));
+  } };
+AF.vduik = { title:'Duiker en meeuw', lvl:2,
+  instr:'Hoeveel meter zit er tussen de duiker en de meeuw? Tel eerst tot het wateroppervlak en dan verder. Schrijf daarna de aftrekking.',
+  build(b, st, save){
+    const R = makeR(st); const L = [0, 1, 2].map(() => [R.int(2, 7), -R.int(5, 26)]);
+    naElkaar(b, st, save, L.length, (host, i, klaar) => { const [h, l] = L[i];
+      verschilFig(host, st, save, 'd' + i, {soort:'zee', hoog:h, laag:l, lo:-30, hi:8, extra:[['🐦', h]], eh:'m',
+        tekst:`De duiker zwemt op <b>${zS(l)} m</b>. Een meeuw vliegt op <b>${h} m</b> boven het water. Hoeveel meter zit er tussen?`, onOk:klaar}); },
+      'De afstand is grootste min kleinste: de hoogte van de meeuw min de diepte van de duiker.', vsLijst(L, x => x));
+  } };
+
+/* het patroon als korte waarom-kaart na de tekenregel */
+AF.patroon.title = 'Waarom wordt − (− een +?';
+AF.patroon.instr = 'Reken van boven naar onder. Je trekt telkens 1 minder af: wat gebeurt er met de uitkomst?';
+{ AF.patroon.build = function(b, st, save){ const R = makeR(st); const a = R.pick([2, 3, 4, -2, -3]);
+  patroon(b, st, save, {a, B:[2, 1, 0, -1, -2], op:'−', vraag:'Wat gebeurt er als je een <b>negatief</b> getal aftrekt?', opts:[['g', 'de uitkomst wordt groter'], ['k', 'de uitkomst wordt kleiner']], ans:'g',
+    why:`Telkens 1 minder aftrekken geeft 1 meer. ${verT(a, -2)} = ${zS(a + 2)}: hetzelfde als ${somT(a, 2)}.`, slot:'Daarom wordt − (− een +: een negatief getal aftrekken is het tegengestelde optellen.'}); }; }
+
+/* ---------- basis: springen op de getallenas en plus- en min-soldaten bij aftrekken ----------
+   Eerst het tekenpaar wegklikken (verplicht), dan pas de getallenas of de legertjes met de vereenvoudigde som. */
+function paarDanWidget(b, st, save, soort, titelSlot, soorten = [0, 2, 0], pre = ''){
+  const R = makeR(st); const P = R.shuffle(soorten).map(k => paarOpg(R, PAARSOORT[k], 8));
+  naElkaar(b, st, save, P.length, (host, i, klaar) => { const [a, op, c] = P[i]; const na = el('div');
+    tekenParen(host, st, save, pre + 'p' + i, {a, T:[[op, c]], keuzeTip:'Klik eerst op het tekenpaar en vereenvoudig.', onKlaar:() => { if(na.firstChild) return;
+      const o = {a, b:paarBij(op, c), txt:paarKaal(a, [[op, c]]), noCL:true, onOk:klaar};
+      if(soort==='as') sprongAs(na, st, save, pre + 's' + i, o); else legertjes(na, st, save, pre + 'l' + i, Object.assign(o, {zelf:i})); }});
+    host.append(na); },
+  titelSlot, P.map(([a, op, c]) => `${paarTxt(a, op, c)} = ${paarKaal(a, [[op, c]])} = ${zS(a + paarBij(op, c))}`));
+}
+AF.sprong = { title:'Springen op de getallenas', lvl:1,
+  instr:'Klik eerst op het tekenpaar en vereenvoudig: − (− wordt +, − (+ wordt −. Klik dan op het startgetal en spring: naar rechts bij plus, naar links bij min.',
+  build(b, st, save){ paarDanWidget(b, st, save, 'as', 'Eerst het tekenpaar weg, dan springen: plus naar <b>rechts</b>, min naar <b>links</b>.'); } };
+AF.leger = { title:'Plus- en min-soldaten', lvl:1,
+  instr:'Klik eerst op het tekenpaar en vereenvoudig. Stel dan de legers op: gelijke legers voegen samen, tegengestelde legers vechten. Bij opgave 2 kies je zelf: samenvoegen of vechten. Bij opgave 3 kies je ook zelf of elk leger een plus- of een min-leger is.',
+  build(b, st, save){ legerVideo(b); paarDanWidget(b, st, save, 'leger', 'Eerst het tekenpaar weg, dan de legers: gelijke legers voegen samen, tegengestelde legers vechten.'); } };
+
+/* nieuwe kaarten achteraan (sleutels aftrek_9 ...), volgorde op het scherm apart */
+SEC.aftrek.cards.push(AF.regel, AF.kies, AF.reken, AF.vraag, AF.vthermo, AF.vlift, AF.vduik, AF.sprong, AF.leger);
+{ const i = k => SEC.aftrek.cards.indexOf(k);
+  SEC.aftrek.toon = [AF.sprong, AF.leger, AF.regel, AF.paar, AF.kies, AF.reken, AF.vrij, AF.vthermo, AF.vlift, AF.vduik, AF.groot, AF.slier, AF.aanvul].map(i); }
+SEC.aftrek.tip = 'Twee tekens na elkaar? Vereenvoudig eerst: twee gelijke tekens worden +, twee verschillende tekens worden −. Daarna is het een gewone som: spring op de getallenas of laat de legertjes vechten.';
+(function(){ const css = `.m5-tpitem{display:flex; flex-direction:column; gap:.2rem} .m5-tpitem .m5-tpuit{font-size:1.4rem} .m5-tpitem .q{border-top:0 !important; border-image:none !important; padding:.2rem 0 0}
+  .m5-tregel table{border-collapse:collapse; font-size:1.5rem; margin:0 auto} .m5-tregel td, .m5-tregel th{border:1.5px solid var(--border); padding:.25rem .9rem; text-align:center}
+  .m5-tregel th{font-size:.95rem} .m5-tregel tr.af td{background:var(--ok-bg)} .m5-tregel tr.af b{color:var(--accent-dark)}
+  .m5-tregel.af{border:2px solid var(--ok); border-radius:.8rem; padding:.5rem; animation:m5-pop .35s ease-out} .m5-tregel p{text-align:center; margin:.4rem 0 0}`; const s = document.createElement('style'); s.textContent = css; document.head.append(s); })();
+/* ============================================================
+   OPTELLEN IN BEELD (24 november 2026, vraag van de beheerder)
+   Zelfde opbouw als Aftrekken: springen en soldaten (tekenpaar eerst), Ontdek de tekenregel, Twee tekens na elkaar (+ (− en + (+ aanklikken),
+   Vereenvoudig en kies je manier, en Bereken met getallenas en legertjes als hulpknop.
+   Nieuwe kaarten achteraan in SEC.optel.cards; SEC.optel.toon bepaalt de volgorde op het scherm.
+   ============================================================ */
+const PAAR_OP = [PAARSOORT[1], PAARSOORT[3]];   /* + (− en + (+ */
+OP.paar = { title:'Twee tekens na elkaar', lvl:1,
+  instr:'Klik op de twee tekens die naast elkaar staan en kies het teken dat in hun plaats komt: + (− wordt −, + (+ wordt +. Reken dan uit.',
+  build(b, st, save){
+    const R = makeR(st); const P = R.shuffle([0, 0, 0, 0, 1, 1]).map(k => paarOpg(R, PAAR_OP[k], 15));
+    reeks(b, P.length, (g, i, nr) => { const [a, op, c] = P[i]; const it = el('div', 'q m5-tpitem'), na = el('div'); g.append(it);
+      tekenParen(it, st, save, 'k' + i, {a, T:[[op, c]], nr, onKlaar:() => { if(na.firstChild) return;
+        mQ(na, st, save, 'r' + i, { html:`${paarKaal(a, [[op, c]])} ${isq} {{u:r}}`, check:V=>chkG(V.r, a + c), sol:`${paarTxt(a, op, c)} ${isq} ${paarKaal(a, [[op, c]])} ${isq} ${zS(a + c)}` }); }});
+      it.append(na); });
+  } };
+OP.kies = { title:'Vereenvoudig en kies je manier', lvl:1,
+  instr:'Klik eerst op het tekenpaar en vereenvoudig. Kies dan hoe je het oplost: springen op de getallenas of vechten met legertjes.',
+  build(b, st, save){
+    const R = makeR(st); const P = R.shuffle([0, 0, 0, 1]).map(k => paarOpg(R, PAAR_OP[k], 8));
+    naElkaar(b, st, save, P.length, (host, i, klaar) => { const [a, op, c] = P[i]; const na = el('div');
+      tekenParen(host, st, save, 'p' + i, {a, T:[[op, c]], onKlaar:() => { if(na.firstChild) return;
+        manierKies(na, st, save, 'm' + i, {a, b:c, txt:paarKaal(a, [[op, c]]), vraag:'Hoe los je het op? Kies je manier.', onOk:klaar}); }});
+      host.append(na); },
+    'Eerst het tekenpaar weg, dan reken je: springen op de getallenas of vechten met legertjes.', P.map(([a, op, c]) => `${paarTxt(a, op, c)} = ${paarKaal(a, [[op, c]])} = ${zS(a + c)}`));
+  } };
+OP.ber1.instr = 'Vereenvoudig het tekenpaar en reken uit. Lukt het niet uit je hoofd? Gebruik de getallenas of de legertjes als hulp.';
+/* basis: net als bij Aftrekken eerst het tekenpaar wegklikken (verplicht), dan springen of de legers.
+   Eigen sleutels (v...) zodat oude bewaarde sprongen niet op nieuwe opgaven vallen. */
+OP.sprong.instr = 'Klik eerst op het tekenpaar en vereenvoudig: + (− wordt −, + (+ wordt +. Klik dan op het startgetal en spring: naar rechts bij plus, naar links bij min.';
+OP.sprong.build = function(b, st, save){ paarDanWidget(b, st, save, 'as', 'Eerst het tekenpaar weg, dan springen: plus naar <b>rechts</b>, min naar <b>links</b>.', [1, 3, 1], 'v'); };
+OP.leger.instr = AF.leger.instr;
+OP.leger.build = function(b, st, save){ legerVideo(b); paarDanWidget(b, st, save, 'leger', 'Eerst het tekenpaar weg, dan de legers: gelijke legers voegen samen, tegengestelde legers vechten.', [1, 3, 1], 'v'); };
+/* de tekenregel, zoals bij Aftrekken: alle vier de tekenparen */
+OP.tregel = { title:'Ontdek de tekenregel', lvl:1, instr:AF.regel.instr, build:AF.regel.build };
+OP.ber1.title = 'Vereenvoudig en reken'; OP.ber1.lvl = 2;
+OP.ber2.title = 'Doe het zelf: bereken tot 100';
+SEC.optel.cards.push(OP.paar, OP.kies, OP.tregel);
+SEC.optel.toon = [OP.sprong, OP.leger, OP.tregel, OP.paar, OP.kies, OP.ber1, OP.ber2, OP.temp, OP.lift, OP.duik, OP.bank, OP.pir, OP.groot, OP.aanvul, OP.teken, OP.pir2, OP.tijd].map(k => SEC.optel.cards.indexOf(k));
+/* ============================================================
    ONDERDELEN 8 EN 9 · EIGENSCHAPPEN, DISTRIBUTIVITEIT
    ============================================================ */
 Object.assign(ICONS, {
@@ -3355,20 +3873,20 @@ function vglKaart(b, st, save, P, slot){
     mQ(s1, st, save, 'r' + i, { html:`${zT(E1)} ${isq} {{u:a}}<span class="m5-nl"></span>${zT(E2)} ${isq} {{u:b}}`, check:V=>allOf([['a', chkGt(V.a, T1)], ['b', chkGt(V.b, T2)]]), onOk:() => verder() }); },
     slot, P.map(([E1, E2]) => `${zT(E1)} ${ZX.waarde(E1).k===ZX.waarde(E2).k ? '=' : '≠'} ${zT(E2)}`));
 }
-EI.wissel = { title:'Mag je wisselen?', lvl:1,
+EI.wissel = { title:'Mag je wisselen? (commutatief)', lvl:1,
   instr:'Wissel de twee getallen van plaats. Blijft de uitkomst gelijk? Reken beide kanten uit en vergelijk.',
   build(b, st, save){ const R = makeR(st); const a = nz(R, -9, 9), c = nz(R, -9, 9), f = nz(R, -9, 9), h = nz(R, -9, 9);
     let x = nz(R, -9, 9), y = nz(R, -9, 9); while(x===y) y = nz(R, -9, 9);
-    vglKaart(b, st, save, [[`${zS(a)} + ${zP(c)}`, `${zS(c)} + ${zP(a)}`, 'Bij optellen mag je de termen wisselen.'], [`${zS(x)} − ${zP(y)}`, `${zS(y)} − ${zP(x)}`, 'Bij aftrekken mag je niet wisselen: je krijgt het tegengestelde.'],
-      [`${zS(f)} · ${zP(h)}`, `${zS(h)} · ${zP(f)}`, 'Bij vermenigvuldigen mag je de factoren wisselen.']],
-      'Optellen en vermenigvuldigen zijn <b>commutatief</b>: je mag wisselen (wisseleigenschap). Bij aftrekken mag dat niet.'); } };
-EI.schakel = { title:'Mag je schakelen?', lvl:1,
+    vglKaart(b, st, save, [[`${zS(a)} + ${zP(c)}`, `${zS(c)} + ${zP(a)}`, 'Bij optellen mag je de termen wisselen: optellen is commutatief.'], [`${zS(x)} − ${zP(y)}`, `${zS(y)} − ${zP(x)}`, 'Bij aftrekken mag je niet wisselen: je krijgt het tegengestelde. Aftrekken is niet commutatief.'],
+      [`${zS(f)} · ${zP(h)}`, `${zS(h)} · ${zP(f)}`, 'Bij vermenigvuldigen mag je de factoren wisselen: vermenigvuldigen is commutatief.']],
+      'Optellen en vermenigvuldigen zijn <b>commutatief</b>: je mag wisselen. Dat is de <b>commutatieve eigenschap</b> (wisseleigenschap). Bij aftrekken en delen mag dat niet.'); } };
+EI.schakel = { title:'Mag je schakelen? (associatief)', lvl:1,
   instr:'Zet de haakjes op een andere plaats. Blijft de uitkomst gelijk? Reken beide kanten uit en vergelijk.',
   build(b, st, save){ const R = makeR(st); const a = nz(R, -9, 9), c = nz(R, -9, 9), d = nz(R, -9, 9), x = nz(R, -9, 9), y = nz(R, -6, 6), z = nz(R, -6, 6), f = R.sign()*R.int(2, 4), g = R.sign()*R.int(2, 4), h = R.sign()*R.int(2, 4);
-    vglKaart(b, st, save, [[`(${zS(a)} + ${zP(c)}) + ${zP(d)}`, `${zS(a)} + (${zS(c)} + ${zP(d)})`, 'Bij optellen mag je schakelen.'],
-      [`(${zS(x)} − ${zP(y)}) − ${zP(z)}`, `${zS(x)} − (${zS(y)} − ${zP(z)})`, 'Bij aftrekken mag je niet schakelen.'],
-      [`(${zS(f)} · ${zP(g)}) · ${zP(h)}`, `${zS(f)} · (${zS(g)} · ${zP(h)})`, 'Bij vermenigvuldigen mag je schakelen.']],
-      'Optellen en vermenigvuldigen zijn <b>associatief</b>: je mag schakelen (schakeleigenschap). Bij aftrekken en delen mag dat niet.'); } };
+    vglKaart(b, st, save, [[`(${zS(a)} + ${zP(c)}) + ${zP(d)}`, `${zS(a)} + (${zS(c)} + ${zP(d)})`, 'Bij optellen mag je schakelen: optellen is associatief.'],
+      [`(${zS(x)} − ${zP(y)}) − ${zP(z)}`, `${zS(x)} − (${zS(y)} − ${zP(z)})`, 'Bij aftrekken mag je niet schakelen: aftrekken is niet associatief.'],
+      [`(${zS(f)} · ${zP(g)}) · ${zP(h)}`, `${zS(f)} · (${zS(g)} · ${zP(h)})`, 'Bij vermenigvuldigen mag je schakelen: vermenigvuldigen is associatief.']],
+      'Optellen en vermenigvuldigen zijn <b>associatief</b>: je mag schakelen. Dat is de <b>associatieve eigenschap</b> (schakeleigenschap). Bij aftrekken en delen mag dat niet.'); } };
 /* een eigenschap ontdekken: eerst uitrekenen, dan verschijnt de eigenschap met haar naam */
 function eigKaart(title, instr, maak, naam, regel){ return { title, lvl:1, instr,
   build(b, st, save){ const R = makeR(st); const L = maak(R);
@@ -3397,7 +3915,7 @@ EI.vul = { title:'Bijzondere getallen', lvl:1,
       () => { const a = n(); return [`${zS(a)} · {{u:a}} ${isq} ${zS(-a)}`, -1, `Maal ${MIN}1 geeft het tegengestelde.`]; }]).map(f => f());
     reeks(b, L.length, (g, i, nr) => { const [h, T, why] = L[i]; mQ(g, st, save, 'v' + i, { nr, html:h, check:V=>chkG(V.a, T), sol:why }); });
   } };
-const EIG5 = [['w', 'wisseleigenschap (commutatief)'], ['s', 'schakeleigenschap (associatief)'], ['n', 'neutraal element'], ['y', 'symmetrisch element'], ['o', 'opslorpend element']];
+const EIG5 = [['w', 'commutatief (wisseleigenschap)'], ['s', 'associatief (schakeleigenschap)'], ['n', 'neutraal element'], ['y', 'symmetrisch element'], ['o', 'opslorpend element']];
 EI.benoem = { title:'Welke eigenschap?', lvl:1,
   instr:'Welke eigenschap wordt hier gebruikt?',
   build(b, st, save){
@@ -3411,13 +3929,13 @@ EI.gelijk = { title:'Gelijk of niet?', lvl:2,
   instr:'Reken niet uit. Kies = als beide kanten altijd dezelfde uitkomst geven.',
   build(b, st, save){
     const R = makeR(st); const n = () => nz(R, -30, 30); const a = n(), c = n(), d = n();
-    const L = R.shuffle([[`${zS(a)} − ${zP(c)} … ${zS(c)} − ${zP(a)}`, '≠', 'Bij aftrekken mag je niet wisselen.'], [`${zS(a)} · ${zP(c)} · ${zP(d)} … ${zS(d)} · ${zP(a)} · ${zP(c)}`, '=', 'Bij vermenigvuldigen mag je wisselen en schakelen.'],
-      [`${zS(a)} + ${zP(c)} + ${zP(d)} … ${zS(d)} + ${zP(c)} + ${zP(a)}`, '=', 'Bij optellen mag je wisselen en schakelen.'], [`(${zS(a)} − ${zP(c)}) − ${zP(d)} … ${zS(a)} − (${zS(c)} − ${zP(d)})`, '≠', 'Bij aftrekken mag je niet schakelen.'],
-      [`${zS(a)} − ${zP(c)} … ${zS(a)} + ${zP(-c)}`, '=', 'Aftrekken is het tegengestelde optellen.'], [`${zS(a*4)} : 4 … 4 : ${zP(a*4)}`, '≠', 'Bij delen mag je niet wisselen.']]);
+    const L = R.shuffle([[`${zS(a)} − ${zP(c)} … ${zS(c)} − ${zP(a)}`, '≠', 'Bij aftrekken mag je niet wisselen: aftrekken is niet commutatief.'], [`${zS(a)} · ${zP(c)} · ${zP(d)} … ${zS(d)} · ${zP(a)} · ${zP(c)}`, '=', 'Bij vermenigvuldigen mag je wisselen en schakelen: vermenigvuldigen is commutatief en associatief.'],
+      [`${zS(a)} + ${zP(c)} + ${zP(d)} … ${zS(d)} + ${zP(c)} + ${zP(a)}`, '=', 'Bij optellen mag je wisselen en schakelen: optellen is commutatief en associatief.'], [`(${zS(a)} − ${zP(c)}) − ${zP(d)} … ${zS(a)} − (${zS(c)} − ${zP(d)})`, '≠', 'Bij aftrekken mag je niet schakelen: aftrekken is niet associatief.'],
+      [`${zS(a)} − ${zP(c)} … ${zS(a)} + ${zP(-c)}`, '=', 'Aftrekken is het tegengestelde optellen.'], [`${zS(a*4)} : 4 … 4 : ${zP(a*4)}`, '≠', 'Bij delen mag je niet wisselen: delen is niet commutatief.']]);
     reeks(b, L.length, (g, i, nr) => { const [h, ans, why] = L[i]; qChoice(g, st, save, 'g' + i, { nr, html:`<span class="m5-groot">${h}</span>`, opts:GL, sym:true, ans, why }); }, {een:true});
   } };
 EI.handig = { title:'Handig rekenen', lvl:2,
-  instr:'Wissel en schakel slim zodat je makkelijk kan rekenen. Werk uit in het vak.',
+  instr:'Wissel (commutatief) en schakel (associatief) slim zodat je makkelijk kan rekenen. Werk uit in het vak.',
   build(b, st, save){
     const R = makeR(st); const a = R.int(11, 89), c = R.int(3, 19), d = R.int(21, 79), m = R.int(3, 19), p = R.int(11, 49);
     const L = R.shuffle([`-${a} + ${c} + ${a}`, `4 · (-${m}) · 25`, `-${d} + ${c} + (-${100 - d})`, `(-2) · ${m} · (-5)`, `${p} + (-${c}) + (-${p}) + ${c} + (-7)`, `-25 · ${R.int(3, 9)} · (-4)`]).slice(0, 4);
@@ -3448,8 +3966,8 @@ EI.tegen = { title:'Zoek een tegenvoorbeeld', lvl:3,
         check:V=>{ const X = e.k.map(k => getal(V[k])); if(X.some(x => x==null)) return {info:true, msg:'Vul bij elke letter een geheel getal in.'}; return e.f(X) ? {ok:true, msg:e.s(X) + '. ' + e.t} : {ok:false, msg:e.m}; } }); }, {een:true});
   } };
 const CHEAT_EIG = `<h3>Spiekbriefje · eigenschappen</h3><table>
-  <tr><td>wisseleigenschap<br>(commutatief)</td><td>mag bij + en ·: ${MIN}3 + 5 = 5 + (${MIN}3), maar niet bij − en :</td></tr>
-  <tr><td>schakeleigenschap<br>(associatief)</td><td>mag bij + en ·: (${MIN}2 · 5) · 7 = ${MIN}2 · (5 · 7), maar niet bij − en :</td></tr>
+  <tr><td>commutatief<br>(wisseleigenschap)</td><td>mag bij + en ·: ${MIN}3 + 5 = 5 + (${MIN}3), maar niet bij − en :</td></tr>
+  <tr><td>associatief<br>(schakeleigenschap)</td><td>mag bij + en ·: (${MIN}2 · 5) · 7 = ${MIN}2 · (5 · 7), maar niet bij − en :</td></tr>
   <tr><td>neutraal element</td><td>0 voor +: <i>a</i> + 0 = <i>a</i>; 1 voor ·: <i>a</i> · 1 = <i>a</i></td></tr>
   <tr><td>symmetrisch element</td><td>het tegengestelde: <i>a</i> + (${MIN}<i>a</i>) = 0</td></tr>
   <tr><td>opslorpend element</td><td>0 voor ·: <i>a</i> · 0 = 0</td></tr>
@@ -3479,12 +3997,13 @@ DI.recht = { title:'Het rechthoekmodel', lvl:1,
       'Distributiviteit: <i>a</i> · (<i>b</i> + <i>c</i>) = <i>a</i> · <i>b</i> + <i>a</i> · <i>c</i>.', P.map(([a, c, d]) => `${zS(a)} · (${zS(c)} + ${zP(d)}) = ${zS(a*c + a*d)}`));
   } };
 DI.uit = { title:'Haakjes uitwerken', lvl:1,
-  instr:'Vermenigvuldig het getal voor de haakjes met elke term. Vul de producten in en reken uit.',
+  instr:'Teken eerst de boogjes: klik op elke term tussen de haakjes. Vermenigvuldig dan het getal voor de haakjes met elke term. Vul de producten in en reken uit.',
   build(b, st, save){
     const R = makeR(st); const P = R.shuffle([[-R.int(2, 9), R.int(2, 9), R.int(2, 9), '+'], [R.int(2, 9), R.int(2, 9), R.int(2, 9), '−'], [-R.int(2, 9), R.int(2, 9), R.int(2, 9), '−'], [-R.int(2, 9), -R.int(2, 9), R.int(2, 9), '+'], [R.int(2, 9), -R.int(2, 9), R.int(2, 9), '−']]);
     reeks(b, P.length, (g, i, nr) => { const [a, c, d, op] = P[i]; const q = op==='+' ? a*d : -a*d; const T = a*c + q;
-      mQ(g, st, save, 'u' + i, { nr, html:`${zS(a)} · (${zS(c)} ${op} ${d}) ${isq} {{u:p}} + ({{u:q}}) ${isq} {{u:r}}`, check:V=>allOf([['p', chkGt(V.p, a*c)], ['q', chkGt(V.q, q, [[-q, op==='−' ? `Let op het minteken: ${zS(a)} · (${MIN}${d}) = ${zS(-a*d)}.` : 'Kijk naar de tekens.']])], ['r', chkGt(V.r, T)]]),
-        hint:[`${zS(a)} · ${zP(c)} en ${zS(a)} · ${zP(op==='+' ? d : -d)}`], sol:`${zS(a)} · ${zP(c)} + ${zS(a)} · ${zP(op==='+' ? d : -d)} ${isq} ${zS(a*c)} + ${zP(q)} ${isq} ${zS(T)}` }); }, {een:true});
+      mQ(g, st, save, 'u' + i, { nr, html:`<span class="m5-opg">${zS(a)} · (${zS(c)} ${op} ${d})</span><span class="m5-rest"> ${isq} {{u:p}} + ({{u:q}}) ${isq} {{u:r}}</span>`, check:V=>allOf([['p', chkGt(V.p, a*c)], ['q', chkGt(V.q, q, [[-q, op==='−' ? `Let op het minteken: ${zS(a)} · (${MIN}${d}) = ${zS(-a*d)}.` : 'Kijk naar de tekens.']])], ['r', chkGt(V.r, T)]]),
+        hint:[`${zS(a)} · ${zP(c)} en ${zS(a)} · ${zP(op==='+' ? d : -d)}`], sol:`${zS(a)} · ${zP(c)} + ${zS(a)} · ${zP(op==='+' ? d : -d)} ${isq} ${zS(a*c)} + ${zP(q)} ${isq} ${zS(T)}` });
+      boogjes(laatsteQ(g), st, save, 'b_u' + i, `${a} · (${c} ${op==='+' ? '+' : '-'} ${d})`, {wacht:true, stap:i < 3}); }, {een:true});
   } };
 DI.ontbreek = { title:'Vul aan', lvl:2,
   instr:'Welk getal ontbreekt? Kijk naar de twee producten.',
@@ -3511,17 +4030,49 @@ DI.buiten = { title:'Buiten haakjes brengen', lvl:2,
         hint:[`${c} + ${zP(e)} ${isq} ${zS(s)}`], sol:`${zS(a)} · (${c} + ${zP(e)}) ${isq} ${zS(a)} · ${zP(s)} ${isq} ${zS(a*s)}` }); }, {een:true});
   } };
 /* met letters: vrij vak */
-function letterOpg(g, st, save, id, nr, E, hint=true){
+/* ---------- boogjes bij distributiviteit (28 november 2026, vraag van de beheerder) ----------
+   De leerling klikt op elke term tussen de haakjes; er komt een boogje van het getal voor de haakjes naar die term.
+   boogjes(row, st, save, key, E, {wacht}): E = opgave in ZX-tekst, bv. '-3 · (x - 5)' of '-(x - 7)'.
+   wacht = true: de invulvakken verschijnen pas als alle boogjes getekend zijn.
+   stap = true: elk boogje schrijft de tussenstap erbij (enkel bij de eerste 3 opgaven van een kaart). */
+function distrDelen(E){ const m = E.match(/^(.*?)\s*(?:·\s*)?\((.*)\)$/); if(!m) return null;
+  const T = m[2].replace(/ ([+-]) /g, '|$1 ').split('|'); return {f:m[1], T}; }
+function boogjes(row, st, save, key, E, o={}){
+  const D = distrDelen(E); const plek = row.querySelector('.m5-opg'); if(!D || !plek) return;
+  const S = st[key] = st[key] || []; const n = D.T.length;
+  const w = el('span', 'm5-bg'); const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'm5-bg-svg'); svg.setAttribute('aria-hidden', 'true');
+  const fEl = el('button', 'm5-bg-f', D.f==='-' ? MIN : ltH(D.f)); fEl.type = 'button';
+  w.append(svg, fEl, document.createTextNode(D.f==='-' ? '(' : ' · ('));
+  const tEl = D.T.map((x, i) => { const b = el('button', 'm5-bg-t', ltH(x)); b.type = 'button'; b.setAttribute('aria-label', 'boogje naar ' + x.replace('-', 'min ')); w.append(b); if(i < n - 1) w.append(document.createTextNode(' ')); return b; });
+  w.append(document.createTextNode(')')); plek.innerHTML = ''; plek.append(w);
+  const tip = el('div', 'm5-bg-tip', o.wacht ? 'Teken eerst de boogjes: klik op elke term tussen de haakjes.' : 'Klik op elke term tussen de haakjes: zo teken je de boogjes.');
+  /* tussenstap: elk boogje schrijft zijn product, bv. (−9 · 6) + (−9 · (−6)) */
+  const F = D.f==='-' ? MIN + '1' : ltH(D.f); const haak = x => { const s = x.replace(/\s+/g, ''); return s[0]==='-' ? `(${ltH(s)})` : ltH(s.replace(/^\+/, '')); };
+  const uit = el('span', 'm5-bg-uit'); if(o.stap) plek.after(uit); row.querySelector('.m4-line').after(tip);
+  const schrijf = () => { if(!o.stap) return; uit.innerHTML = ` <span class="m4-is">=</span> ` + D.T.map((x, i) => S.includes(i) ? `<span class="m5-bg-p">(${F} · ${haak(x)})</span>` : '<span class="m5-bg-leeg">( … )</span>').join(' + '); };
+  const teken = () => { const r0 = w.getBoundingClientRect(); if(!r0.width) return; const fr = fEl.getBoundingClientRect(); const fx = fr.left + fr.width/2 - r0.left; const y0 = fr.top - r0.top + 2;
+    svg.setAttribute('width', r0.width); svg.setAttribute('height', r0.height);
+    svg.innerHTML = S.map(i => { const tr = tEl[i].getBoundingClientRect(); const tx = tr.left + tr.width/2 - r0.left; const h = Math.min(y0 - 1, 10 + Math.abs(tx - fx)*.12);
+      return `<path d="M${fx},${y0} Q${(fx + tx)/2},${y0 - 2*h} ${tx},${y0}"/><path class="kop" d="M${tx - 4},${y0 - 6} L${tx},${y0} L${tx + 4},${y0 - 6}"/>`; }).join('');
+    tEl.forEach((b, i) => b.classList.toggle('af', S.includes(i))); schrijf(); };
+  const klaar = () => S.length===n;
+  const zet = () => { row.classList.toggle('m5-bwacht', !!o.wacht && !klaar()); if(klaar()){ tip.className = 'm5-bg-tip ok'; tip.textContent = D.f==='-' ? `✓ Elke term krijgt een boogje: vermenigvuldig elke term met ${MIN}1.` : `✓ Elke term krijgt een boogje: vermenigvuldig ${zT(D.f)} met elke term.`; } teken(); };
+  fEl.addEventListener('click', () => { if(klaar()) return; tip.className = 'm5-bg-tip info'; tip.textContent = 'Het boogje begint hier. Klik nu op een term tussen de haakjes.'; });
+  tEl.forEach((b, i) => b.addEventListener('click', () => { if(S.includes(i)) return; S.push(i); save(); zet(); }));
+  if(row.querySelector('.fb.ok') && !klaar()){ D.T.forEach((_, i) => { if(!S.includes(i)) S.push(i); }); }
+  zet(); requestAnimationFrame(teken); if(window.ResizeObserver) new ResizeObserver(teken).observe(w); }
+const laatsteQ = g => { const L = g.querySelectorAll('.m4-q'); return L[L.length - 1]; };
+function letterOpg(g, st, save, id, nr, E, hint=true, wacht=true, stap=false){
   const T = ZX.waarde(E);
   mQ(g, st, save, id, { nr, html:`<span class="m5-opg">${ltH(E)}</span> {{z:a,mh}}`, check:V=>chkZ(V.a, T, {opg:E}),
-    hint:hint ? ['Vermenigvuldig het getal voor de haakjes met elke term tussen de haakjes. Let op de tekens.'] : undefined, sol:`${ltH(E)} ${isq} ${ZX.H(T).replace(/ · <i>/g, '<i>')}` }); }
+    hint:hint ? ['Vermenigvuldig het getal voor de haakjes met elke term tussen de haakjes. Let op de tekens.'] : undefined, sol:`${ltH(E)} ${isq} ${ZX.H(T).replace(/ · <i>/g, '<i>')}` }); boogjes(laatsteQ(g), st, save, 'b_' + id, E, {wacht, stap}); }
 DI.letter = { title:'Met letters', lvl:2,
-  instr:'Werk de haakjes weg. Een letter vermenigvuldig je zoals een getal: 3 · <i>x</i> schrijf je als 3<i>x</i>.',
+  instr:'Teken eerst de boogjes: klik op elke term tussen de haakjes. Werk dan de haakjes weg. Een letter vermenigvuldig je zoals een getal: 3 · <i>x</i> schrijf je als 3<i>x</i>.',
   build(b, st, save){
     const R = makeR(st); const x = () => R.pick(['x', 'a', 'y']); const n = () => R.int(2, 9);
     const L = [() => `${n()} · (${x()} + ${n()})`, () => `-${n()} · (${x()} + ${n()})`, () => `${n()} · (${x()} - ${n()})`, () => `-${n()} · (${x()} - ${n()})`, () => `-(${x()} - ${n()})`, () => `-${n()} · (${n()} - ${x()})`];
     const P = L.map(f => f());
-    reeks(b, P.length, (g, i, nr) => letterOpg(g, st, save, 'l' + i, nr, P[i]), {een:true});
+    reeks(b, P.length, (g, i, nr) => letterOpg(g, st, save, 'l' + i, nr, P[i], true, true, i < 3), {een:true});
   } };
 /* verdieping */
 DI.twee = { title:'Langere haakjes', lvl:3,
@@ -3529,7 +4080,7 @@ DI.twee = { title:'Langere haakjes', lvl:3,
   build(b, st, save){
     const R = makeR(st); const n = () => R.int(2, 9);
     const P = [`-${n()} · (a - ${n()}b + ${n()})`, `${n()} · (-x + ${n()}y - ${n()})`, `-(${n()}a - b - ${n()})`, `-${n()} · (-${n()}x + ${n()})`];
-    reeks(b, P.length, (g, i, nr) => letterOpg(g, st, save, 't' + i, nr, P[i], false), {een:true});
+    reeks(b, P.length, (g, i, nr) => letterOpg(g, st, save, 't' + i, nr, P[i], false, false), {een:true});
   } };
 DI.groot = { title:'Slim met grote getallen', lvl:3,
   instr:'Bereken zo handig mogelijk. Je mag de tussenstappen schrijven.',
@@ -3553,6 +4104,19 @@ SEC.distr = { id:'distr', ic:'z_distr', nav:'Distributiviteit', title:'Distribut
   .m5-recht .rh-a{fill:#e4f6f7; stroke:var(--ink); stroke-width:2} .m5-recht .rh-b{fill:#fff1d6; stroke:var(--ink); stroke-width:2}
   .m5-recht .rh-l{font-size:18px; font-weight:800; fill:var(--ink)} .m5-recht .rh-t{font-size:19px; font-weight:700; fill:#173436}
   .m5-rs{margin-top:.6rem}
+  .m5-bg{position:relative; display:inline-block; padding-top:1.7em; white-space:nowrap}
+  .m5-bg-svg{position:absolute; left:0; top:0; pointer-events:none; overflow:visible}
+  .m5-bg-svg path{fill:none; stroke:#2f6fd6; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+  .m5-bg-f, .m5-bg-t{font:inherit; color:inherit; background:none; border:0; border-bottom:2px dashed #9cc0f0; border-radius:.3rem; padding:0 .12em; cursor:pointer}
+  .m5-bg-f{border-bottom-color:transparent}
+  .m5-bg-t:hover, .m5-bg-f:hover{background:#e8f0fd}
+  .m5-bg-t.af{border-bottom-color:transparent; color:#1d4fa3; cursor:default; background:none}
+  .m5-bwacht .m5-rest, .m5-bwacht .m4-wz, .m5-bwacht > .vx-balk, .m5-bwacht > .q-act, .m5-bwacht > .hint-gr{display:none}
+  .m5-bg-uit{font-weight:700; color:#1d4fa3; font-variant-numeric:tabular-nums; white-space:nowrap; margin-right:.3em}
+  .m5-bg-tip{flex-basis:100%}
+  .m5-bg-p{animation:m5-in .35s both} .m5-bg-leeg{color:#9cc0f0; font-weight:600}
+  .m5-bg-tip{font-size:.9rem; color:var(--ink-soft); margin:.15rem 0 .3rem}
+  .m5-bg-tip.ok{color:var(--ok)} .m5-bg-tip.info{color:#1d4fa3}
   .m5-eig{border:2px dashed var(--orange); border-radius:.7rem; padding:.7rem .9rem; display:flex; flex-direction:column; gap:.3rem; min-height:6rem; justify-content:center}
   .m5-eig p{margin:0} .m5-eig-v{color:var(--ink-soft); font-size:1.2rem; text-align:center}
   .m5-eig.af{border-style:solid; border-color:var(--ok); background:var(--ok-bg); animation:m5-in .4s both}
@@ -3581,14 +4145,15 @@ GD.stap = { title:'Plustermen en mintermen', lvl:1,
         hint:[`De plustermen zijn ${t.filter(x => x>0).join(', ')}.`, `Reken tot slot ${zS(p)} + ${zP(m)}.`], sol:`${zS(p)} + ${zP(m)} ${isq} ${zS(p + m)}` }); }, {een:true});
   } };
 GD.paar = { title:'Eerst de tekenparen', lvl:1,
-  instr:'Schrijf de som zonder haakjes: kies voor elk tekenpaar één teken. Reken dan uit.',
+  instr:'Schrijf de som zonder haakjes: klik op elk tekenpaar en kies het teken dat in de plaats komt. Reken dan uit.',
   build(b, st, save){
     const R = makeR(st); const L = [0, 1, 2].map(() => { const a = nz(R, -15, 15); const T = [0, 1, 2, 3].map(() => [R.pick(['+', '−']), R.sign()*R.int(1, 15)]); return [a, T]; });
-    reeks(b, L.length, (g, i, nr) => { const [a, T] = L[i]; const nieuw = T.map(([o, c]) => (o==='+') === (c>0) ? '+' : '-'); const val = a + somV(T.map(([o, c]) => o==='+' ? c : -c));
-      const E = zS(a) + T.map(([o, c]) => ` ${o} (${c<0 ? MIN : '+'}${c<0 ? -c : c})`).join('');
-      mQ(g, st, save, 'p' + i, { nr, html:`<span class="m5-groot">${E}</span><span class="m5-nl"></span>${isq} ${zS(a)} ${T.map(([, c], k) => `{{s:s${k}}} ${Math.abs(c)}`).join(' ')} ${isq} {{u:r}}`,
-        check:V=>allOf(T.map((_, k) => ['s' + k, (V['s' + k]||{}).s===nieuw[k] ? {ok:true} : {ok:false, msg:'Twee gelijke tekens worden +, twee verschillende tekens worden −.'}]).concat([['r', chkGt(V.r, val)]])),
-        sol:`${E} ${isq} ${kaalS([a].concat(T.map(([o, c]) => o==='+' ? c : -c)))} ${isq} ${zS(val)}` }); }, {een:true});
+    reeks(b, L.length, (g, i, nr) => { const [a, T] = L[i]; const val = a + somV(T.map(([o, c]) => o==='+' ? c : -c));
+      const E = zS(a) + T.map(([o, c]) => ` ${o} (${c<0 ? MIN : '+'}${c<0 ? -c : c})`).join(''), K = paarKaal(a, T);
+      const it = el('div', 'q m5-tpitem'), na = el('div'); g.append(it);
+      tekenParen(it, st, save, 'k' + i, {a, T, nr, onKlaar:() => { if(na.firstChild) return;
+        mQ(na, st, save, 'r' + i, { html:`${K} ${isq} {{u:r}}`, check:V=>chkG(V.r, val), sol:`${E} ${isq} ${K} ${isq} ${zS(val)}` }); }});
+      it.append(na); }, {een:true});
   } };
 GD.vrij = { title:'Bereken de gedurige som', lvl:2,
   instr:'Werk uit in het vak. Je mag eerst de tekenparen wegwerken en daarna plustermen en mintermen samentellen.',
@@ -3986,7 +4551,7 @@ MX.raad = { title:'Raad het getal', lvl:3,
 const CHEAT_MIX = `<h3>Spiekbriefje · alles door elkaar</h3><table>
   <tr><td>+</td><td>zelfde teken: tel op en behoud het teken; verschillend teken: trek af, teken van de grootste absolute waarde</td></tr>
   <tr><td>−</td><td>tel het tegengestelde op: 4 − (${MIN}6) ${isq} 4 + 6</td></tr>
-  <tr><td>· en :</td><td>zelfde teken: +; verschillend teken: ${MIN}</td></tr>
+  <tr><td>· en :</td><td>stap 1: absolute waarden; stap 2: tel de minnetjes (even: +, oneven: ${MIN})</td></tr>
   <tr><td>vraagstuk</td><td>1. schrijf een bewerking met de getallen uit de tekst 2. reken uit 3. schrijf de eenheid</td></tr></table>`;
 SEC.mix = { id:'mix', ic:'z_mix', nav:'Alles door elkaar', title:'Alles door elkaar en vraagstukken',
   tip:'Kijk eerst welke bewerking er staat en welke regel daarbij hoort. Bij een vraagstuk schrijf je eerst een bewerking met de getallen uit de tekst.',
@@ -4003,7 +4568,7 @@ const FT_GEN = {
     R => { const a = R.int(2, 9), c = R.int(10, 20); return [`${zS(a)} − ${c} + ${R.int(2, 9)}`, null, 0, 'tek', `${a} − ${c} is negatief: ${zS(a - c)}.`]; }],
   maal:[
     R => { const a = R.int(2, 9), c = R.int(2, 9), d = R.int(2, 15); return [`${zS(-a)} · (${MIN}${c}) + ${d}`, `${zS(-a*c)} + ${d}`, 0, 'tek', `Min maal min is plus: ${zS(-a)} · (${MIN}${c}) ${isq} ${a*c}.`]; },
-    R => { const a = R.int(2, 9), c = R.int(2, 9), d = R.int(2, 15); return [`${zS(-a*c)} : (${MIN}${c}) − ${d}`, `${zS(-a)} − ${d}`, 0, 'tek', `Zelfde teken: het quotiënt is positief, ${zS(-a*c)} : (${MIN}${c}) ${isq} ${a}.`]; },
+    R => { const a = R.int(2, 9), c = R.int(2, 9), d = R.int(2, 15); return [`${zS(-a*c)} : (${MIN}${c}) − ${d}`, `${zS(-a)} − ${d}`, 0, 'tek', `2 minnetjes, even: het quotiënt is positief, ${zS(-a*c)} : (${MIN}${c}) ${isq} ${a}.`]; },
     R => { const a = R.int(2, 5), c = R.int(2, 5), d = R.int(2, 4); return [`${a} · (${MIN}${c}) · (${MIN}${d})`, `${zS(-a*c*d)}`, 1, 'tek', `${zS(-a*c)} · (${MIN}${d}): min maal min is plus, dus ${a*c*d}.`]; },
     R => { const a = R.int(3, 9), c = R.int(3, 9), d = R.int(2, 15); return [`${zS(-a)} · ${c} − ${d}`, `${zS(-(a*c + a))} − ${d}`, 0, 'rek', `${a} · ${c} ${isq} ${a*c}: een fout in de tafel van ${a}.`]; }],
   volg:[
@@ -4014,7 +4579,7 @@ const FT_GEN = {
   diep:[
     R => { const a = R.int(2, 9), c = R.int(3, 9), d = R.int(10, 19), e = R.int(2, 5), w = d - e; return [`${zS(-a)} − [${c} − (${MIN}${d} + ${e})]`, `${zS(-a)} − ${zP(c - w)}`, 1, 'teg', `${c} − (${MIN}${w}): een negatief getal aftrekken is het tegengestelde optellen, dus ${c} + ${w}.`]; },
     R => { const a = R.int(2, 6), c = R.int(2, 6), d = R.int(2, 6), e = R.int(2, 6); return [`${zS(-a)} · ${c} − ${d} · (${MIN}${e})`, null, 1, 'tek', `${d} · (${MIN}${e}) is negatief: ${zS(-d*e)}.`]; },
-    R => { const q = R.int(2, 5), k = R.int(2, 6), d = R.int(2, 9); return [`${zS(-d)} − ${q*k} : (${MIN}${q}) · 2`, null, 0, 'tek', `${q*k} : (${MIN}${q}) ${isq} ${zS(-k)}: verschillend teken geeft een negatief quotiënt.`]; }]
+    R => { const q = R.int(2, 5), k = R.int(2, 6), d = R.int(2, 9); return [`${zS(-d)} − ${q*k} : (${MIN}${q}) · 2`, null, 0, 'tek', `${q*k} : (${MIN}${q}) ${isq} ${zS(-k)}: 1 minnetje, oneven: het quotiënt is negatief.`]; }]
 };
 /* foute regel automatisch maken als die null is: neem de juiste stap en verander het teken van de eerste uitkomst */
 function ftMaak(R, f){ const r = f(R); if(r[1]) return r; const k = r[2];
@@ -4494,8 +5059,221 @@ function bigToets(i){ return [
 ]; }
 [0, 1, 2].forEach(i => { SEC['toets' + (i+1)] = { id:'toets' + (i+1), ic:'toets', nav:'Proeftoets ' + (i+1), title:'Proeftoets ' + (i+1), tip:TOETS_TIP,
   cards:[ { title:'Proeftoets ' + (i+1), noReset:true, build:(b, st, save, key) => proeftoets(b, st, save, key, bigToets(i)) } ] }; });
+/* ============================================================
+   VIER ONDERDELEN WORDEN TWEE, PLUS DE VIER BEWERKINGEN DOOR ELKAAR (27 november 2026, vraag van de beheerder)
+   4 Optellen en aftrekken (id optel, ook de kaarten van aftrek)
+   5 Vermenigvuldigen en delen (id maal, ook de kaarten van deel)
+   6 De vier bewerkingen door elkaar (id vier, nieuw)
+   Strategie bij · en : (beheerder): stap 1 reken met de absolute waarden, stap 2 tel de minnetjes (even: positief, oneven: negatief).
+   Bewaarde antwoorden blijven staan: kaarten uit aftrek en deel houden hun oude sleutel (card.sleutel, bv. deel_3),
+   en sec.ook = ['deel'] laat het dashboard die resultaten bij het samengevoegde onderdeel tellen.
+   Nieuwe kaarten komen achteraan in sec.cards; sec.toon bepaalt de volgorde op het scherm.
+   ============================================================ */
+function voegToe(doel, bron){ bron.cards.forEach((c, i) => { if(!c.sleutel) c.sleutel = bron.id + '_' + i; doel.cards.push(c); }); (doel.ook = doel.ook || []).push(bron.id); }
+const toonVan = (sec, L) => L.map(k => { const i = sec.cards.indexOf(k); if(i < 0) throw new Error('kaart ontbreekt: ' + k.title); return i; });
+
+/* ---------- gemengde opgaven met · en : ---------- */
+const OPS_MD = ['·', ':'];
+/* een keten getallen met · en : waarvan elke deling opgaat; n = aantal getallen, max = grootste absolute waarde van een factor */
+function mdKeten(R, n, max, ops){
+  for(let p=0; p<200; p++){
+    const op = []; for(let k=1; k<n; k++) op.push(ops ? ops[k-1] : R.pick(OPS_MD));
+    const v = [R.int(2, max)]; let w = v[0];
+    for(let k=1; k<n; k++){ const d = R.int(2, max);
+      if(op[k-1]===':'){ if(k===1){ v[0] = w = d*R.int(2, max); v.push(d); w = w/d; } else { v[0] = v[0]*d; w = w*d; v.push(d); w = w/d; } }
+      else { v.push(d); w = w*d; } }
+    if(Math.abs(w) > 400) continue;
+    const s = v.map(() => R.sign()); if(s.every(x => x > 0)) s[R.int(0, n - 1)] = -1;
+    const f = v.map((x, k) => x*s[k]); let T = f[0]; for(let k=1; k<n; k++) T = op[k-1]==='·' ? T*f[k] : T/f[k];
+    if(!Number.isInteger(T)) continue;
+    return {f, op, T, abs:Math.abs(T), m:f.filter(x => x < 0).length};
+  }
+  return {f:[-12, 3], op:[':'], T:-4, abs:4, m:1};
+}
+const mdTxt = K => K.f.map((x, k) => k ? ` ${K.op[k-1]} ${zP(x)}` : zS(x)).join('');
+const mdAbs = K => K.f.map((x, k) => k ? ` ${K.op[k-1]} ${Math.abs(x)}` : String(Math.abs(x))).join('');
+const mdWoord = K => K.op.every(o => o==='·') ? 'vermenigvuldig' : K.op.every(o => o===':') ? 'deel' : 'reken';
+const minTxt = m => `${m} ${m===1 ? 'minteken' : 'mintekens'}: ${m % 2 ? 'oneven, dus negatief' : 'even, dus positief'}`;
+/* hint in twee stappen, zoals de beheerder het aanleert */
+const mdHint = K => [{u:`Stap 1: ${mdWoord(K)} met de absolute waarden.`, line:`${mdAbs(K)} ${isq} {{u:a}}`, check:V=>chkG(V.a, K.abs).ok, show:String(K.abs)},
+  `Stap 2: tel de minnetjes. ${minTxt(K.m)}.`];
+const mdSol = K => `${mdTxt(K)} ${isq} ${K.T<0 ? MIN : ''}${K.abs}   (${mdAbs(K)} ${isq} ${K.abs}; ${minTxt(K.m)})`;
+
+const MD = {};
+MD.stap = { title:'Stap voor stap', lvl:1,
+  instr:'Stap 1: vermenigvuldig of deel de absolute waarden. Stap 2: tel de minnetjes: een even aantal geeft een positief getal, een oneven aantal een negatief getal.',
+  build(b, st, save){
+    const R = makeR(st); const L = [mdKeten(R, 2, 9, ['·']), mdKeten(R, 2, 9, [':']), mdKeten(R, 3, 6)];
+    naElkaar(b, st, save, L.length, (host, i, klaar) => { const K = L[i];
+      host.append(el('p', 'm5-groot', mdTxt(K)));
+      const s2 = el('div'), s3 = el('div');
+      mQ(host, st, save, 'a' + i, { html:`<span class="txt">Stap 1: met de absolute waarden</span> ${mdAbs(K)} ${isq} {{u:a}}`, check:V=>chkG(V.a, K.abs, [[-K.abs, 'Met de absolute waarden is de uitkomst nooit negatief.']]),
+        onOk:() => { if(s2.firstChild) return;
+          mQ(s2, st, save, 'm' + i, { html:`<span class="txt">Stap 2: hoeveel minnetjes tel je?</span> {{u:m}}`, check:V=>chkG(V.m, K.m), hint:['Tel alleen de mintekens van de getallen, niet de bewerkingstekens.'],
+            onOk:() => { if(s3.firstChild) return;
+              qChoice(s3, st, save, 't' + i, { html:`${K.m} ${K.m===1 ? 'minteken' : 'mintekens'}: de uitkomst is …`, opts:PN, ans:K.m % 2 ? '-' : '+', why:minTxt(K.m) + '.',
+                after:ok => { if(!ok || s3.querySelector('.m4-q')) return;
+                  mQ(s3, st, save, 'u' + i, { html:`${mdTxt(K)} ${isq} {{u:u}}`, check:V=>chkGt(V.u, K.T), sol:mdSol(K), onOk:s => { if(!s) klaar(); } }); } }); } }); } });
+      host.append(s2, s3); },
+    'Eerst de absolute waarden, dan de minnetjes tellen. Zo werkt het bij vermenigvuldigen én delen.', L.map(mdSol));
+  } };
+MD.min = { title:'Minnetjes tellen', lvl:1,
+  instr:'Reken niet uit. Tel de minnetjes: een even aantal geeft een positief getal, een oneven aantal een negatief getal. Dat geldt voor · en voor :.',
+  build(b, st, save){
+    const R = makeR(st); const L = R.shuffle([2, 2, 3, 3, 4, 5]).map(n => mdKeten(R, n, n > 3 ? 4 : 7));
+    reeks(b, L.length, (g, i, nr) => { const K = L[i];
+      qChoice(g, st, save, 'm' + i, { nr, html:`<span class="m5-groot">${mdTxt(K)}</span>`, opts:PN, ans:K.T < 0 ? '-' : '+', why:minTxt(K.m) + '.', whyBad:'Tel enkel de mintekens van de getallen.' }); }, {een:true});
+  } };
+MD.ber = { title:'Bereken', lvl:1,
+  instr:'Stap 1: vermenigvuldig of deel de absolute waarden. Stap 2: tel de minnetjes en zet het teken. Een negatief getal typ je met een minteken.',
+  build(b, st, save){
+    const R = makeR(st); const L = R.shuffle(['·', '·', '·', '·', ':', ':', ':', ':']).map(o => mdKeten(R, 2, 10, [o]));
+    reeks(b, L.length, (g, i, nr) => { const K = L[i];
+      mQ(g, st, save, 'b' + i, { nr, html:`${mdTxt(K)} ${isq} {{u:a}}`, check:V=>chkGt(V.a, K.T, [[-K.T, 'Het getal klopt, maar het teken niet. Tel de minnetjes opnieuw.']]), hint:mdHint(K), sol:mdSol(K) }); });
+  } };
+MD.groot = { title:'Maal en gedeeld door, door elkaar', lvl:3,
+  instr:'Reken van links naar rechts. Stap 1: reken met de absolute waarden. Stap 2: tel de minnetjes.',
+  build(b, st, save){
+    const R = makeR(st); const L = [3, 3, 3, 4, 4, 5].map(n => mdKeten(R, n, n > 3 ? 5 : 8));
+    reeks(b, L.length, (g, i, nr) => { const K = L[i];
+      mQ(g, st, save, 'g' + i, { nr, html:`${mdTxt(K)} ${isq} {{u:a}}`, check:V=>chkG(V.a, K.T, [[-K.T, 'Het getal klopt, maar het teken niet. Tel de minnetjes opnieuw.']]), hint:mdHint(K), sol:mdSol(K) }); });
+  } };
+
+/* ---------- bestaande kaarten: de strategie in twee stappen ---------- */
+MA.ber.instr = 'Stap 1: vermenigvuldig de absolute waarden. Stap 2: tel de minnetjes: even geeft +, oneven geeft −.';
+MA.min.instr = 'Reken niet uit. Tel de minnetjes: een even aantal geeft een positief product, een oneven aantal een negatief product.';
+MA.tabel.instr = 'Vul de tabel in: het getal links maal het getal boven. Vermenigvuldig de absolute waarden en tel de minnetjes.';
+MA.pir.instr = 'Elk vak is het product van de twee vakken eronder. Vermenigvuldig de absolute waarden en tel de minnetjes.';
+MA.groot.instr = 'Stap 1: vermenigvuldig de absolute waarden en zoek handige paren. Stap 2: tel de minnetjes.';
+DE.ber2.instr = 'Stap 1: deel de absolute waarden. Stap 2: tel de minnetjes. Een negatief getal typ je met een minteken.';
+DE.groot.instr = 'Stap 1: deel de absolute waarden, zoek een handige manier. Stap 2: tel de minnetjes.';
+DE.wnw.instr = 'Denk na over 0 en tel de minnetjes.';
+DE.omg.instr = 'Delen is de omgekeerde bewerking van vermenigvuldigen. Vul het quotiënt in en controleer met een vermenigvuldiging. Het teken vind je door de minnetjes te tellen.';
+
+/* ---------- 4 optellen en aftrekken ---------- */
+const PM = {};
+PM.sprong = { title:'Springen op de getallenas', lvl:1,
+  instr:'Klik eerst op het tekenpaar en vereenvoudig: twee gelijke tekens worden +, twee verschillende tekens worden −. Klik dan op het startgetal en spring: naar rechts bij plus, naar links bij min.',
+  build(b, st, save){ paarDanWidget(b, st, save, 'as', 'Eerst het tekenpaar weg, dan springen: plus naar <b>rechts</b>, min naar <b>links</b>.', [0, 1, 2, 3], 'w'); } };
+PM.leger = { title:'Plus- en min-soldaten', lvl:1, instr:AF.leger.instr,
+  build(b, st, save){ legerVideo(b); paarDanWidget(b, st, save, 'leger', 'Eerst het tekenpaar weg, dan de legers: gelijke legers voegen samen, tegengestelde legers vechten.', [0, 1, 2], 'w'); } };
+PM.vrij = { title:'Doe het zelf: bereken tot 100', lvl:2,
+  instr:'Werk uit in het vak. Vereenvoudig eerst het tekenpaar, dan reken je de som uit.',
+  build(b, st, save){
+    const R = makeR(st); const P = R.shuffle([0, 1, 2, 3, 0, 1]).map(k => { const a = nz(R, -60, 60), c = R.int(5, 60), [op, sg] = PAARSOORT[k]; return [a, op, sg==='-' ? -c : c]; });
+    reeks(b, P.length, (g, i, nr) => { const [a, op, c] = P[i]; const E = paarTxt(a, op, c), bij = paarBij(op, c), T = a + bij;
+      const K = `${zS(a)} ${bij < 0 ? MIN : '+'} ${Math.abs(bij)}`;
+      mQ(g, st, save, 'v' + i, { nr, html:`<span class="m5-opg">${E}</span> {{z:a,h}}`, check:V=>chkZ(V.a, ZX.waarde(E), {opg:E}),
+        hint:['Vereenvoudig eerst het tekenpaar: twee gelijke tekens worden +, twee verschillende tekens worden −.', ['Zo begin je:', `= ${K}`]], sol:uitwH([E, K, zS(T)]) }); });
+  } };
+OP.groot.title = 'Grote getallen optellen'; AF.groot.title = 'Grote getallen aftrekken';
+OP.aanvul.title = 'Vul aan bij een som'; AF.aanvul.title = 'Vul aan bij een verschil';
+AF.reken.instr = 'Vereenvoudig het tekenpaar en reken uit. Lukt het niet uit je hoofd? Gebruik de getallenas of de legertjes als hulp.';
+
+voegToe(SEC.optel, SEC.aftrek);
+SEC.optel.cards.push(PM.sprong, PM.leger, PM.vrij);
+Object.assign(SEC.optel, { nav:'Optellen en aftrekken', title:'Gehele getallen optellen en aftrekken',
+  tip:'Twee tekens na elkaar? Vereenvoudig eerst: twee gelijke tekens worden +, twee verschillende tekens worden −. Daarna is het een gewone som: spring op de getallenas of laat de legertjes vechten.',
+  cheat:CHEAT_OPTEL.replace('Spiekbriefje · optellen', 'Spiekbriefje · optellen en aftrekken').replace('</table>', CHEAT_AFTREK.replace(/^[\s\S]*?<table>/, '')) });
+SEC.optel.toon = toonVan(SEC.optel, [PM.sprong, PM.leger, OP.tregel, AF.paar, AF.kies,
+  AF.reken, PM.vrij, OP.temp, AF.vthermo, OP.lift, AF.vlift, OP.duik, AF.vduik, OP.bank, OP.pir,
+  OP.groot, AF.groot, OP.aanvul, AF.aanvul, OP.teken, AF.slier, OP.pir2, OP.tijd]);
+
+/* ---------- 5 vermenigvuldigen en delen ---------- */
+voegToe(SEC.maal, SEC.deel);
+SEC.maal.cards.push(MD.stap, MD.min, MD.ber, MD.groot);
+const CHEAT_MD = `<h3>Spiekbriefje · vermenigvuldigen en delen</h3><table>
+  <tr><td>stap 1</td><td>vermenigvuldig of deel de absolute waarden<div class="m4-line">${prT(-3, -4)}: 3 · 4 ${isq} 12</div><div class="m4-line">${dlT(-12, 3)}: 12 : 3 ${isq} 4</div></td></tr>
+  <tr><td>stap 2</td><td>tel de minnetjes: even aantal: positief, oneven aantal: negatief<div class="m4-line">${prT(-3, -4)} ${isq} 12 (2 mintekens)</div><div class="m4-line">${dlT(-12, 3)} ${isq} ${MIN}4 (1 minteken)</div></td></tr>
+  <tr><td>meer getallen</td><td>${zS(-2)} · 3 : ${zP(-1)} · ${zP(-5)}: 2 · 3 : 1 · 5 ${isq} 30, 3 mintekens: ${MIN}30</td></tr>
+  <tr><td>controle</td><td>quotiënt · deler = deeltal</td></tr><tr><td>0</td><td>0 : ${zP(-5)} = 0, maar delen door 0 kan niet</td></tr></table>`;
+Object.assign(SEC.maal, { nav:'Vermenigvuldigen en delen', title:'Gehele getallen vermenigvuldigen en delen', cheat:CHEAT_MD,
+  tip:'Stap 1: vermenigvuldig of deel de absolute waarden. Stap 2: tel de minnetjes: een even aantal geeft een positief getal, een oneven aantal een negatief getal.' });
+SEC.maal.toon = toonVan(SEC.maal, [MD.min, MD.stap, MD.ber, MA.sprong, DE.omg,
+  MA.tabel, MA.pir, DE.ber2, MA.ctx, DE.gem, DE.wnw,
+  MA.groot, MD.groot, MA.vgl, DE.aanvul, DE.groot]);
+delete SEC.aftrek; delete SEC.deel;
+
+/* ---------- 6 de vier bewerkingen door elkaar ---------- */
+/* een opgave met + of − (met tekenpaar) of met · of : */
+function vierOpg(R, soort){
+  if(soort==='+' || soort==='−'){ const a = nz(R, -20, 20), c = nz(R, -15, 15); const T = soort==='+' ? a + c : a - c;
+    return {txt:`${zS(a)} ${soort} ${zP(c)}`, T, pm:true, hint:['Het is een plus of een min. Maak van de twee tekens één teken. Reken dan met de getallenas of de soldaatjes.'],
+      sol:`${zS(a)} ${soort} ${zP(c)} ${isq} ${zS(a)} ${(soort==='+') === (c > 0) ? '+' : MIN} ${Math.abs(c)} ${isq} ${zS(T)}`}; }
+  const K = mdKeten(R, 2, 10, [soort]); return {txt:mdTxt(K), T:K.T, pm:false, hint:['Het is een maal of een gedeeld door: tel de minnetjes.', ...mdHint(K)], sol:mdSol(K)};
+}
+const AANPAK = [['m', 'ja, tel de minnetjes'], ['t', 'nee, reken zoals bij optellen en aftrekken']];
+const VR = {};
+VR.welke = { title:'Minnetjes tellen: ja of nee?', lvl:1,
+  instr:'Reken nog niet. Moet je hier de minnetjes tellen? Dat doe je enkel bij maal en gedeeld door.',
+  build(b, st, save){
+    const R = makeR(st); const L = R.shuffle(['+', '−', '·', ':', '−', '·']).map(s => vierOpg(R, s));
+    reeks(b, L.length, (g, i, nr) => { const O = L[i];
+      qChoice(g, st, save, 'w' + i, { nr, html:`<span class="m5-groot">${O.txt}</span>`, opts:AANPAK, ans:O.pm ? 't' : 'm',
+        why:O.pm ? 'Het is een plus of een min: je telt geen minnetjes.' : 'Het is een maal of een gedeeld door: je telt de minnetjes.',
+        whyBad:'Kijk naar het teken tussen de twee getallen.' }); });
+  } };
+VR.pm = { title:'Plus of maal?', lvl:1,
+  instr:'Telkens dezelfde twee getallen, maar een andere bewerking. Let op: minnetjes tellen doe je alleen bij · en :.',
+  build(b, st, save){
+    const R = makeR(st); const L = [0, 1, 2, 3].map(k => { const a = -R.int(2, 9), c = (k % 2 ? 1 : -1)*R.int(2, 9); return [a, c, R.pick(['+', '−'])]; });
+    reeks(b, L.length, (g, i, nr) => { const [a, c, o] = L[i]; const S = o==='+' ? a + c : a - c;
+      mQ(g, st, save, 'p' + i, { nr, html:`${zS(a)} ${o} ${zP(c)} ${isq} {{u:s}}<span class="m5-nl"></span>${prT(a, c)} ${isq} {{u:p}}`,
+        check:V=>allOf([['s', chkG(V.s, S, [[a*c, 'Dat is het product. Bij een plus of een min tel je geen minnetjes.'], [-S, 'Kijk nog eens naar het teken.']])], ['p', chkG(V.p, a*c, [[S, 'Dat is de uitkomst van de andere bewerking.'], [-a*c, 'Tel de minnetjes opnieuw.']])]]),
+        hint:['Bovenaan is het een plus of een min: reken zoals bij optellen en aftrekken. Onderaan is het een maal: tel de minnetjes.'],
+        sol:`${zS(a)} ${o} ${zP(c)} ${isq} ${zS(S)} en ${prT(a, c)} ${isq} ${zS(a*c)}` }); }, {een:true});
+  } };
+VR.ber = { title:'Bereken: alles door elkaar', lvl:2,
+  instr:'Kijk eerst naar het teken tussen de getallen. Plus of min: reken zoals bij optellen en aftrekken. Maal of gedeeld door: tel de minnetjes. Een negatief getal typ je met een minteken.',
+  build(b, st, save){
+    const R = makeR(st); const L = R.shuffle(['+', '+', '−', '−', '·', '·', ':', ':']).map(s => vierOpg(R, s));
+    reeks(b, L.length, (g, i, nr) => { const O = L[i];
+      mQ(g, st, save, 'b' + i, { nr, html:`${O.txt} ${isq} {{u:a}}`, check:V=>chkGt(V.a, O.T), hint:O.hint, sol:O.sol }); });
+  } };
+VR.wnw = { title:'Waar of niet waar?', lvl:2,
+  instr:'Zoek de typische fouten. Tel je minnetjes bij een plus of een min? Dan klopt het meestal niet.',
+  build(b, st, save){
+    const R = makeR(st); const a = R.int(2, 9), c = R.int(2, 9), d = R.int(2, 6), e = R.int(2, 9);
+    const L = R.shuffle([
+      [`${zS(-a)} + ${zP(-c)} ${isq} ${a + c}`, 'n', `Twee negatieve getallen optellen geeft een negatief getal: ${zS(-a - c)}. Minnetjes tellen doe je alleen bij · en :.`],
+      [`${prT(-a, -c)} ${isq} ${a*c}`, 'w', '2 mintekens: even, dus positief.'],
+      [`${zS(-a)} − ${zP(-c)} ${isq} ${zS(-a - c)}`, 'n', `− (− wordt +: ${zS(-a)} + ${c} ${isq} ${zS(c - a)}.`],
+      [`${dlT(-d*e, -e)} ${isq} ${d}`, 'w', '2 mintekens: even, dus positief.'],
+      [`${zS(-2)} · ${zP(-3)} · ${zP(-1)} ${isq} 6`, 'n', '3 mintekens: oneven, dus negatief: −6.'],
+      [`${zS(a)} − ${zP(a + c)} ${isq} ${zS(-c)}`, 'w', `${a} − ${a + c} ${isq} ${zS(-c)}.`]]).slice(0, 5);
+    reeks(b, L.length, (g, i, nr) => { const [h, ans, why] = L[i]; qChoice(g, st, save, 'w' + i, { nr, html:`<span class="m5-groot">${h}</span>`, opts:WNW, ans, why }); });
+  } };
+VR.vul = { title:'Vul aan: alles door elkaar', lvl:3,
+  instr:'Welk getal ontbreekt? Controleer met de uitkomst.',
+  build(b, st, save){
+    const R = makeR(st); const S = R.shuffle(['+', '−', '·', ':', '+', '·']);
+    const L = S.map(s => { if(s===':'){ const q = nz(R, -9, 9), c = nz(R, -9, 9); return [q*c, s, c, q]; } const a = nz(R, -12, 12), c = nz(R, -12, 12); return [a, s, c, s==='+' ? a + c : s==='−' ? a - c : a*c]; });
+    reeks(b, L.length, (g, i, nr) => { const [a, s, c, T] = L[i];
+      mQ(g, st, save, 'v' + i, { nr, html:`${zS(a)} ${s} {{u:a}} ${isq} ${zS(T)}`, check:V=>chkG(V.a, c), hint:['Probeer een getal en reken na. Let op het bewerkingsteken.'], sol:`${zS(a)} ${s} ${zP(c)} ${isq} ${zS(T)}` }); });
+  } };
+/* 28 november 2026 (de beheerder): eerst herkennen welke bewerking het is */
+const BEWNAAM = {'+':'optellen', '−':'aftrekken', '·':'vermenigvuldigen', ':':'delen'};
+const BEWOPTS = [['+', 'optellen'], ['−', 'aftrekken'], ['·', 'vermenigvuldigen'], [':', 'delen']];
+VR.bew = { title:'Welke bewerking is dit?', lvl:1,
+  instr:'Reken nog niet. Kijk naar het teken tussen de twee getallen: is het optellen, aftrekken, vermenigvuldigen of delen? Het minteken vlak voor een getal hoort bij dat getal.',
+  build(b, st, save){
+    const R = makeR(st); const S = R.shuffle(['+', '−', '·', ':', '+', '−', '·', ':']); const L = S.map(s => [s, vierOpg(R, s)]);
+    reeks(b, L.length, (g, i, nr) => { const [s, O] = L[i];
+      qChoice(g, st, save, 'b' + i, { nr, html:`<span class="m5-groot">${O.txt}</span>`, opts:BEWOPTS, ans:s,
+        why:`Tussen de twee getallen staat ${s}: dat is ${BEWNAAM[s]}.`,
+        whyBad:'Kijk naar het teken tussen de twee getallen, niet naar het minteken van een getal.' }); });
+  } };
+
+const CHEAT_VIER = `<h3>Spiekbriefje · de vier bewerkingen</h3><table>
+  <tr><td>+ en −</td><td>maak van twee tekens één teken (gelijk wordt +, verschillend wordt −) en reken met de getallenas of de soldaatjes<div class="m4-line">${zS(-3)} − ${zP(-5)} ${isq} ${zS(-3)} + 5 ${isq} 2</div></td></tr>
+  <tr><td>· en :</td><td>reken zonder mintekens en tel de minnetjes (even +, oneven −)<div class="m4-line">${prT(-3, -5)} ${isq} 15</div></td></tr>
+  <tr><td>let op</td><td>${zS(-3)} + ${zP(-5)} ${isq} ${MIN}8, maar ${prT(-3, -5)} ${isq} 15</td></tr></table>`;
+SEC.vier = { id:'vier', ic:'z_mix', nav:'De vier bewerkingen', title:'De vier bewerkingen door elkaar',
+  tip:'Kijk eerst naar het teken tussen de getallen. Plus of min: reken zoals bij optellen en aftrekken. Maal of gedeeld door: tel de minnetjes.',
+  cheat:CHEAT_VIER, cards:[VR.welke, VR.pm, VR.ber, VR.wnw, VR.vul, VR.bew] };   /* nieuwe kaarten achteraan */
+SEC.vier.toon = toonVan(SEC.vier, [VR.bew, VR.welke, VR.pm, VR.ber, VR.wnw, VR.vul]);
 /* volgorde van de onderdelen in het menu */
-const ORDER = ['getal', 'abs', 'orde', 'optel', 'aftrek', 'maal', 'deel', 'eig', 'distr', 'gedur', 'volg', 'mix', 'fout', 'quiz', 'spel', 'toets1', 'toets2', 'toets3'];
+const ORDER = ['getal', 'abs', 'orde', 'optel', 'maal', 'vier', 'eig', 'distr', 'gedur', 'volg', 'mix', 'fout', 'quiz', 'spel', 'toets1', 'toets2', 'toets3'];
 const SECTIONS = ORDER.map(id=>SEC[id]).filter(Boolean);
 
 /* ============================================================
@@ -4537,8 +5315,9 @@ function buildSection(sec, num){
     setTab(k0);
     p2.append(el('div','tip', icon('bulb') + '<div>Verdieping is moeilijker. Probeer deze oefeningen als je <b>Basis en oefenen</b> goed kan.</div>'));
   }
-  sec.cards.forEach((card,ci)=>{
-    const key = sec.id + '_' + ci;
+  /* sec.toon: de volgorde op het scherm (indexen in sec.cards); de opslagsleutel blijft de index, zodat bewaarde antwoorden nooit verschuiven. Niet in toon = verborgen. */
+  (sec.toon || sec.cards.map((_, i) => i)).forEach(ci=>{ const card = sec.cards[ci];
+    const key = card.sleutel || (sec.id + '_' + ci);   /* samengevoegde onderdelen: een kaart houdt haar oude sleutel */
     const c = el('div','card m4-geenbrk');   /* geen breuken in deze module */
     const ch = el('div','card-head', `<h3>${card.title}${card.lvl?LVL[card.lvl]:''}</h3>`);
     const rb = el('button','refresh-btn', card.keep ? '↺ Opnieuw beginnen' : '↺ Nieuwe opgave'); rb.type='button';

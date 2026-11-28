@@ -1305,9 +1305,9 @@ const SECS = [
   { id:'quiz', nav:'Snelle quiz', title:'Snelle quiz', ic:'quiz', soort:'quiz', telt:false },
   { id:'toets', nav:'Proeftoets', title:'Proeftoets vierhoek', ic:'toets', soort:'toets', sepBefore:true, tip:'Opgebouwd zoals de toets. De laatste vraag is verdieping.' }
 ];
-const TOETS = { titel:'Proeftoets vierhoek', kaarten:['h_meten2', 't_teken2', 't_tegel', 'p_weide', 'p_zaad', 'p_rond', 'o_samen', 'pz_som', 'v_mix'],
+const TOETS = { titel:'Proeftoets vierhoek', kaarten:['h_meten2', 't_teken2', 't_tegel', 'p_weide', 'p_zaad', 'p_rond', 'o_samen', 'v_mix'],
   kan:{ h_meten2:'hoeken meten', t_teken2:'een trapezium, parallellogram, ruit, rechthoek en vierkant tekenen', t_tegel:'een vierkant of rechthoek tekenen met een gegeven oppervlakte of omtrek', p_weide:'de omtrek van vierhoeken berekenen',
-    p_zaad:'vraagstukken over oppervlakte oplossen', p_rond:'vraagstukken over omtrek oplossen', o_samen:'de omtrek en de oppervlakte van een samengestelde figuur berekenen', pz_som:'slim raden en proberen (somvierkant)', v_mix:'de oppervlakte van een parallellogram, ruit en trapezium berekenen' } };
+    p_zaad:'vraagstukken over oppervlakte oplossen', p_rond:'vraagstukken over omtrek oplossen', o_samen:'de omtrek en de oppervlakte van een samengestelde figuur berekenen', v_mix:'de oppervlakte van een parallellogram, ruit en trapezium berekenen' } };
 const QUIZ = [
   R=>{ const a = R.pick([R.int(20, 80), R.int(100, 170)]); return { t:`Een hoek van ${a}° is een … hoek (scherpe of stompe)`, a:a < 90 ? ['scherpe', 'scherp', 'scherpe hoek'] : ['stompe', 'stomp', 'stompe hoek'], soort:'tekst' }; },
   ()=>({ t:'Hoeveel graden is een rechte hoek?', a:90, na:'°' }),
