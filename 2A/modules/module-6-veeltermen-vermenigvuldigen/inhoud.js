@@ -1618,13 +1618,13 @@ EX.uitleg = (S, val, D, fout, ctx) => {
 };
 EX.okV = v => !!v && Array.isArray(v.r) && v.r.length>0 && v.r.every(L => L && L.b && L.b.k==='s');
 const emptyP = v => !EX.okV(v) || EX.leeg(v.r[v.r.length-1].b);
-const vpDoel = (v, k, d) => { if(window.__VPREC && v && typeof v==='object') window.__VPREC.set(v, {k, d}); };
+const vpDoel = (v, k, d, tus) => { if(window.__VPREC && v && typeof v==='object') window.__VPREC.set(v, {k, d, tus}); };
 
 /* ---------- controle ----------
    chkP: vrij vak met regels. o = {fout:[[veelterm of tekst, boodschap]], rang:true (rangschikken gevraagd), mp:true (met de formule), ctx, dec}
    chkT: één term in een vakje · chkZ: tekenvak */
 function chkP(v, doel, o={}){
-  const D = typeof doel==='string' ? EX.p(doel) : doel; vpDoel(v, 'p', D);
+  const D = typeof doel==='string' ? EX.p(doel) : doel; vpDoel(v, 'p', D, o.tus);
   const een = !!(v && v._een);
   const lines = EX.okV(v) ? v.r.filter(L => !EX.leeg(L.b)) : [];
   const ctx = EX.ctx(o.ctx);
@@ -1639,11 +1639,15 @@ function chkP(v, doel, o={}){
   if(o.mp && lines.some(L => L.b.t.length>=4 || L.b.t.some(T => T.f.filter(f => f.k==='g' && f.b.t.length>1).length>=2))) return {info:true, msg:'Je rekende juist, maar deze oefening vraagt de <b>formule</b>: zonder de vier producten uit te schrijven. Probeer het nog eens met de formule.'};
   const last = res[res.length-1], LL = lines[lines.length-1];
   if(last.why) return {info:true, msg:`<b>Bijna juist!</b> ${een ? 'Je antwoord klopt, maar is nog niet klaar.' : 'Dit is een juiste tussenstap.'} ${last.why}` + (een ? '' : ' Klik op <b>=</b> en reken verder op een nieuwe regel.')};
+  /* tus: lijst van producten die samen op één regel moeten staan (als product of al uitgewerkt), bv. de vier producten bij veelterm maal veelterm */
+  if(o.tus && !lines.some(L => tusRegel(L.b, o.tus))) return {info:true, msg:`<b>Bijna juist!</b> Je uitkomst klopt. Schrijf ook de ${o.tus.length} producten op: zet ze op de eerste regel en de uitkomst op een nieuwe regel eronder.`};
   if(EX.rang(LL.b)){ const netjes = PH(D, {dec:o.dec});
     if(o.rang || DALEND==='verplicht'){ last.why = 'rangschik'; return {info:true, msg:`<b>Bijna juist!</b> Rangschik nog in dalende machten: ${netjes}.` + (een ? '' : ' Klik op <b>=</b> en schrijf het op een nieuwe regel.')}; }
     return {ok:true, msg:`Tip: in dalende machten schrijf je ${netjes}.`}; }
   return {ok:true};
 }
+function tusRegel(S, tus){ if(!S || S.t.length!==tus.length) return false; const vrij = tus.slice();
+  return S.t.every(T => { const w = EX.val({k:'s', t:[T]}); if(w.err) return false; const k = vrij.findIndex(P => PV.eq(P, w)); if(k<0) return false; vrij.splice(k, 1); return true; }); }
 function chkT(v, doel, fout=[]){
   const D = typeof doel==='string' ? EX.p(doel) : doel; vpDoel(v, 't', D);
   if(emptyP(v)) return {info:true, msg:'Vul eerst alle vakjes in.'};
@@ -2077,7 +2081,8 @@ VV.tabel = { title:'De tabelmethode', lvl:2,
    Boogjes vanuit de 1ste (3de) term staan boven, vanuit de 2de term onder, elk in een eigen kleur.
    prodBoog(row, st, save, key, f1, f2, {wacht, stap})
    wacht: het vrije vak verschijnt pas als alle boogjes er staan.
-   stap: elk boogje schrijft zijn product in de tussenstap (enkel bij de eerste opgaven van een kaart). Eigen sleutel b_<vraag-id> in de kaartstatus. */
+   stap: elk boogje schrijft zijn product in de tussenstap (enkel bij de eerste opgaven van een kaart). Eigen sleutel b_<vraag-id> in de kaartstatus.
+   tus (in vrijProd): de regel met alle producten is verplicht (chkP o.tus), anders bijna juist. */
 const lQ = g => { const L = g.querySelectorAll('.m4-q'); return L[L.length - 1]; };
 function prodBoog(row, st, save, key, f1, f2, o={}){
   const line = row && row.querySelector('.m4-line'), plek = line && line.querySelector(':scope > .m6-x'); if(!plek) return;
@@ -2103,7 +2108,7 @@ function prodBoog(row, st, save, key, f1, f2, o={}){
     kB.forEach((b, j) => b.classList.toggle('af', !klaar() && heeft(act, j))); schrijf(); };
   const zegt = (cls, h) => { tip.className = 'm6-bg-tip' + (cls ? ' ' + cls : ''); tip.innerHTML = h; };
   const zet = (nieuw) => { row.classList.toggle('m6-bwacht', !!o.wacht && !klaar()); w.classList.toggle('klaar', klaar());
-    if(klaar()) zegt('ok', `✓ Elke term van de eerste factor gaat naar elke term van de tweede: ${n} producten.` + (o.stap ? '' : ' Schrijf ze op, met hun teken.'));
+    if(klaar()) zegt('ok', `✓ Elke term van de eerste factor gaat naar elke term van de tweede: ${n} producten.` + (o.stap ? '' : o.tus ? ' Schrijf ze op de eerste regel, met hun teken.' : ' Schrijf ze op, met hun teken.'));
     else if(!S.length) zegt('', (o.wacht ? 'Teken eerst de boogjes. ' : 'Je mag de boogjes tekenen. ') + `Ze vertrekken bij ${EH(A[act])}. Klik op elke term van de tweede factor.`);
     else if(nieuw) zegt('info', `Nu vertrekken de boogjes bij ${EH(A[act])}. Klik weer op elke term van de tweede factor.`);
     teken(); };
@@ -2119,13 +2124,14 @@ function vrijProd(b, st, save, items, o={}){
   const R = makeR(st, 'vb'); const vb = o.vb ? o.vb(R) : null;
   if(vb) stapUitleg(b, prodHoe(vb[0], vb[1]), {kop:'Voorbeeld', label:'Toon mij hoe'});
   reeks(b, items.length, (g, i, nr) => { const [f1, f2, extra={}] = items[i]; const opg = extra.opg || `(${f1})(${f2})`, D = EX.p(opg);
-    mQ(g, st, save, 'v' + i, { nr, html:`${EH(opg)} {{p:a,${o.knop || 'pnmeh'}}}`, check:V=>chkP(V.a, D, Object.assign({ctx: f2 ? {k:'prod', f:[f1, f2]} : null}, extra.chk || {})),
+    const tus = o.tus && f2 && o.tus(i) ? termen(f1).flatMap(a => termen(f2).map(c => EX.p(`${a}*${hT(c)}`))) : null;
+    mQ(g, st, save, 'v' + i, { nr, html:`${EH(opg)} {{p:a,${o.knop || 'pnmeh'}}}`, check:V=>chkP(V.a, D, Object.assign({ctx: f2 ? {k:'prod', f:[f1, f2]} : null, tus}, extra.chk || {})),
       hint: o.hint || ['Vermenigvuldig elke term van de eerste factor met elke term van de tweede. Schrijf alle producten op één regel.', 'Werk elk product uit: getallen maal getallen, letters maal letters (exponenten optellen). Tel de mintekens.', 'Herleid: neem de gelijksoortige termen samen. Schrijf de uitkomst in dalende machten.'],
       sol: f2 ? prodHoe(f1, f2).map(([m]) => m).join(' ') : `${EH(opg)} ${isq} ${PH(D, extra.chk && extra.chk.dec ? {dec:true} : {})}` });
-    if(o.boog && f2 && !extra.opg) prodBoog(lQ(g), st, save, 'b_v' + i, f1, f2, o.boog(i)); }, {een:true});
+    if(o.boog && f2 && !extra.opg) prodBoog(lQ(g), st, save, 'b_v' + i, f1, f2, Object.assign({tus:!!tus}, o.boog(i))); }, {een:true});
 }
 VV.vrij = { title:'Werk uit en herleid', lvl:2,
-  instr:'Teken eerst de boogjes: klik op elke term van de tweede factor. Werk dan uit en herleid. Schrijf elke tussenstap op een nieuwe regel met <b>=</b>. Typ <b>x^2</b> voor <i>x</i><sup>2</sup>.',
+  instr:'Teken eerst de boogjes: klik op elke term van de tweede factor. Werk dan uit en herleid. Schrijf elke tussenstap op een nieuwe regel met <b>=</b>; vanaf c) schrijf je de producten zelf op de eerste regel. Typ <b>x^2</b> voor <i>x</i><sup>2</sup>.',
   build(b, st, save){
     const R = makeR(st); const L = R.shuffle(['x', 'a', 'y', 'p']);
     const k = () => R.int(1, 5), n = () => nz(R, -9, 9);
@@ -2134,7 +2140,7 @@ VV.vrij = { title:'Werk uit en herleid', lvl:2,
       [som(trm(R.int(2, 7)), trm(-R.int(1, 4), L[2])), som(trm(R.int(1, 3), L[2]), trm(n()))],
       [som(trm(-R.int(1, 4), L[3]), trm(n())), som(trm(R.int(2, 6), L[3]), trm(n()))]];
     /* boogjes verplicht; bij a) en b) schrijft elk boogje zijn product in de tussenstap, daarna schrijft de leerling die zelf */
-    vrijProd(b, st, save, items, {vb:R2 => [som(trm(R2.int(2, 4), 'x'), trm(-R2.int(2, 7))), som(trm(R2.int(2, 5), 'x'), trm(R2.int(1, 4)))], boog:i => ({wacht:true, stap:i < 2})});
+    vrijProd(b, st, save, items, {vb:R2 => [som(trm(R2.int(2, 4), 'x'), trm(-R2.int(2, 7))), som(trm(R2.int(2, 5), 'x'), trm(R2.int(1, 4)))], boog:i => ({wacht:true, stap:i < 2}), tus:i => i >= 2});
   } };
 VV.meer = { title:'Met machten en meer termen', lvl:2,
   instr:'Werk uit en herleid. Bij een tweeterm maal een drieterm krijg je 6 producten. Rangschik de uitkomst in dalende machten.',

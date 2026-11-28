@@ -15,13 +15,15 @@ const { chromium } = require('playwright');
     await p.goto(url); await p.evaluate(()=>localStorage.clear()); await p.goto(url); await p.waitForTimeout(400);
     const res = await p.evaluate(()=>{
       SECTIONS.forEach(s=>show(s.id, false)); document.querySelectorAll('.tabpane').forEach(x=>x.hidden = false);
-      const bouw = (k, d) => k==='z' ? {s:d} : {r:[{b:EX.parse(PV.str(PV.sort(d)))}]};
-      const uit = { n:0, mis:[], over:[] };
+      const som = L => L.map(P=>PV.str(P)).map((x, i)=>(i && !/^-/.test(x) ? '+' : '') + x).join('');
+      const bouw = r => r.k==='z' ? {s:r.d} : {r:[...(r.tus ? [{b:EX.parse(som(r.tus))}] : []), {b:EX.parse(PV.str(PV.sort(r.d)))}]};
+      const uit = { n:0, mis:[], over:[], tus:0, tusMis:[] };
       for(const t of __M4TEST){
         const keys = [...String(t.html).matchAll(/\{\{(\w):(\w+)/g)].map(m=>[m[1], m[2]]);
         if(!keys.length) continue; const V = {}; keys.forEach(([, k])=>V[k] = {}); const klaar = new Set();
         for(let i = 0; i < 4; i++){ try{ t.check(V); }catch(e){}
-          keys.forEach(([ty, k])=>{ if(klaar.has(k)) return; const r = __VPREC.get(V[k]); if(r){ V[k] = bouw(r.k, r.d); klaar.add(k); } }); }
+          keys.forEach(([ty, k])=>{ if(klaar.has(k)) return; const r = __VPREC.get(V[k]); if(r){ V[k] = bouw(r); klaar.add(k);
+            if(r.tus){ uit.tus++; const z = t.check(Object.assign({}, V, { [k]:{r:[{b:EX.parse(PV.str(PV.sort(r.d)))}]} })); if(!z || z.ok || !/producten/.test(z.msg || '')) uit.tusMis.push(t.id); } } }); }
         const vreemd = keys.filter(([, k])=>!klaar.has(k)); if(vreemd.length){ uit.over.push(t.id + ' ' + vreemd.map(x=>x.join(':')).join(',')); continue; }
         let r; try{ r = t.check(V); }catch(e){ r = { msg:'fout: ' + e.message }; }
         uit.n++; if(!r || !r.ok) uit.mis.push(t.id + ' → ' + JSON.stringify(r).slice(0, 200));
@@ -29,6 +31,7 @@ const { chromium } = require('playwright');
       return uit; });
     check(res.mis.length === 0, `ronde ${ronde+1}: ${res.n} vragen aanvaarden hun eigen oplossing` + (res.mis.length ? '\n  ' + res.mis.join('\n  ') : ''));
     if(res.over.length) console.log('     zonder automatische oplossing: ' + res.over.join(' | '));
+    check(res.tus > 0 && res.tusMis.length === 0, `ronde ${ronde+1}: ${res.tus} vragen met verplichte regel van de producten: enkel de uitkomst is bijna juist` + (res.tusMis.length ? ' ' + res.tusMis.join(', ') : ''));
     check(!fout.length, `ronde ${ronde+1}: geen JavaScript-fouten ` + fout.slice(0, 3).join(' | '));
     await p.close();
   }
