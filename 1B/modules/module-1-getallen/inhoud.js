@@ -1,7 +1,7 @@
 (function(){
 /* ============================================================
    1B Modules (B-stroom, Max wiskunde 1B)
-   Motor van de 2B-modules. Gebouwd met build.sh uit 1B-modules/bron/ en 1B-modules/m<n>/.
+   Motor van de 2B-modules. Gebouwd met bron/1B-modules/build.sh uit bron/1B-modules/bron/ en m<n>/.
    Pas de bron aan, niet dit bestand.
    ============================================================ */
 const PREFIX = (document.body.dataset.prefix) || '1b_mx_v1_';
