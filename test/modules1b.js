@@ -1,4 +1,4 @@
-/* 1B Modules (sites 1b-m1 tot 1b-m3, motor van de 2B-modules), met de nep-Firebase.
+/* 1B Modules (sites 1b-m1 tot 1b-m4, motor van de 2B-modules), met de nep-Firebase.
    node test/modules1b.js   (eerst test/serve.sh)
    Leerling van klas 1B: tegel Modules op de 1B-pagina, verborgen onderdeel weg, kaart fout en juist, Nieuwe opgave,
    Verdieping (Romeinse cijfers), keuzelijst (wie is wie), volgorde aantikken, plaats aantikken op de getallenas,
@@ -11,7 +11,7 @@ const H = require('./helpers');
   const LK = { uid:'lk', email:'vandaele.tom@svsl.be', displayName:'Tom Van Daele' };
   const start = { 'leerkrachten/vandaele.tom@svsl.be':{ naam:'Tom Van Daele' },
     'leerlingen/peeters.lina@svsl.be':{ familienaam:'Peeters', voornaam:'Lina', klas:'1B', jaar:'1', stroom:'B' },
-    'groepen/1B':{ naam:'1B', jaar:'1', stroom:'B', soort:'klas B-stroom', leerkrachten:[LK.email], leerlingen:[LL.email], aan:{ '1b-m1':{ on:true, uit:['afronden'] }, '1b-m2':{ on:true, uit:[] }, '1b-m3':{ on:true, uit:[] } } } };
+    'groepen/1B':{ naam:'1B', jaar:'1', stroom:'B', soort:'klas B-stroom', leerkrachten:[LK.email], leerlingen:[LL.email], aan:{ '1b-m1':{ on:true, uit:['afronden'] }, '1b-m2':{ on:true, uit:[] }, '1b-m3':{ on:true, uit:[] }, '1b-m4':{ on:true, uit:[] } } } };
   const P = '1b_m1_getallen_v1_';
   const p = await H.pagina(ctx, start);
   await H.aanmelden(p, '1B/', LL); await p.waitForTimeout(1000);
@@ -138,6 +138,18 @@ const H = require('./helpers');
   await tk.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
   check(/^Juist/.test(await tk.locator('.kfb').innerText()), 'module 3: lijnstukken tekenen door het bolletje te verslepen: Juist!');
   check(!p.fouten.length, 'module 3: geen JavaScript-fouten ' + p.fouten.join(' | '));
+
+  /* module 4: maatbeker vullen door op een streepje te tikken, verhoudingstabel */
+  await p.goto(H.B + '1B/modules/module-4-inhoud/'); await p.waitForTimeout(1500);
+  await p.click('nav.side button:has-text("Meten en aflezen")'); await p.waitForTimeout(200);
+  const ad = p.locator('[data-kaart="a_aanduiden"]'); await ad.scrollIntoViewIfNeeded();
+  const w4 = await p.evaluate(()=>{ const st = JSON.parse(localStorage.getItem('1b_m4_inhoud_v1_k_a_aanduiden')); return window.__m1b.maakKaart('a_aanduiden', st.seed).vragen[0].voorbeeld; });
+  await ad.locator(`.bk [data-w="${w4}"]`).click(); await ad.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await ad.locator('.kfb').innerText()), 'module 4: maatbeker aanduiden door op het streepje te tikken: Juist!');
+  await p.click('nav.side button:has-text("Vraagstukken")'); await p.waitForTimeout(200);
+  await p.evaluate(()=>document.querySelector('[data-kaart="v_verhouding"]')._vulJuist()); await p.locator('[data-kaart="v_verhouding"] .q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await p.locator('[data-kaart="v_verhouding"] .kfb').innerText()), 'module 4: verhoudingstabel invullen: Juist!');
+  check(!p.fouten.length, 'module 4: geen JavaScript-fouten ' + p.fouten.join(' | '));
 
   /* leerkracht: alle onderdelen, Bord op een kaart, niet in de proeftoets */
   const q = await H.pagina(ctx, await H.fakedb(p));

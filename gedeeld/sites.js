@@ -1496,6 +1496,65 @@ export const SITES = [
   ]
  },
  {
+  "id": "1b-m4",
+  "titel": "Module 4 · Inhoud",
+  "kort": "Module 4",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-4-inhoud/",
+  "prefix": "1b_m4_inhoud_v1_",
+  "onderdelen": [
+   {
+    "id": "maten",
+    "naam": "Inhoudsmaten",
+    "toets": false,
+    "vragen": 11
+   },
+   {
+    "id": "aflezen",
+    "naam": "Meten en aflezen",
+    "toets": false,
+    "vragen": 11
+   },
+   {
+    "id": "schat",
+    "naam": "Referentiematen en schatten",
+    "toets": false,
+    "vragen": 7
+   },
+   {
+    "id": "herleiden",
+    "naam": "Herleiden",
+    "toets": false,
+    "vragen": 12
+   },
+   {
+    "id": "vraag",
+    "naam": "Vraagstukken",
+    "toets": false,
+    "vragen": 16
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
   "id": "2b-m1",
   "titel": "Module 1 · Rekenen",
   "kort": "Module 1",

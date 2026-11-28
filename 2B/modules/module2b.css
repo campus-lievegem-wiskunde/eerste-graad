@@ -273,3 +273,9 @@ body.ibn-open{ overflow:hidden; }
 .teken-lijn .greep{touch-action:none}
 .bord{width:96px;height:96px;border-radius:50%;border:12px solid #e2574c;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#222}
 .afst th,.afst td{text-align:center;min-width:3.6em}
+.spuit{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0}
+.spuit svg{max-width:330px;width:100%}
+.bk svg{touch-action:manipulation}
+.vtab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.vt-op{font-weight:800;color:var(--accent-dark);padding:4px 10px;border:2px dashed var(--orange);border-radius:999px}
+.vtab .inp{width:5em}
