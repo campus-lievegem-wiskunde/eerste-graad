@@ -907,6 +907,51 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Getest: `node test/modules1b.js` (27 keer OK), elke kaart 400 keer (0 problemen), `node test/modules2b.js` en de catalogus. Geen wijziging aan firestore.rules.
 - Na het samenvoegen: module 1 openzetten in het dashboard voor groep 1B.
 
+### 1B Module 2 · rekenen (28 november 2026, Tom Van Daele, branch tom/1b-module-2, bouwt verder op tom/1b-module-1)
+
+- Site-id **1b-m2**, prefix **1b_m2_rekenen_v1_**, map **1B/modules/module-2-rekenen/**, tweede tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 2 (werkboek) en toets 2.1 tot 2.7. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: handig (optellen en aftrekken met invulbare hints: splitsen, soort bij soort, nullen) · tafels (maal- en deeltafels, rooster, keer, delen met rest) · maaldeel (x en : 10, 100, 1 000, dubbel en helft, nullen, vraagstukken) · negatief (warmer en kouder op de getallenas, lift, verschil) · taal (wiskundetaal: bewerking kiezen in een keuzelijst) · schatten (zonder rekenmachine) · rekmach (rekenmachine en zinvol afronden, met rekenmachine) · puzzels (rekenpiramide, beeldraadsel, somvierkant) · quiz · toets.
+- Schatten: elke redelijke schatting telt (ongeveer 15 % naast de uitkomst), en altijd de schatting met de afgeronde getallen.
+- Proeftoets in twee delen met een tussenkop: deel 1 zonder en deel 2 met rekenmachine (nieuw in de motor: `TOETS.koppen`).
+- De maaltafeltrainer met badges komt los van de modules (voorstel in een aanvinkbare pagina).
+- Het somvierkant (pz_som) staat nu in bron/40_sudoku.js, zodat elke 1B-module het kan gebruiken.
+- Catalogus: 1b-m2 10 onderdelen, 100 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook module 2), elke kaart 500 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 2 openzetten in het dashboard voor groep 1B.
+
+### 1B Module 3 · lengte (28 november 2026, Tom Van Daele, branch tom/1b-module-3, bouwt verder op tom/1b-module-2)
+
+- Site-id **1b-m3**, prefix **1b_m3_lengte_v1_**, map **1B/modules/module-3-lengte/**, derde tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 3 (werkboek), taak 3.1 tot 3.3, toets 3.1 tot 3.4. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: eenheid (grootheden en eenheden, lengtemaat kiezen, korter of langer) · schat (referentiematen, schatten met een deur of verdieping in een tekening) · meten · herleiden · vraag (vraagstukken, afstandentabel van een verzonnen land, past de vrachtwagen onder de brug) · puzzels · quiz · toets (zoals de grote toets 3.4).
+- **Meten op het scherm** (nieuw, bron/36_meten.js, ook voor latere modules): meetlat aflezen met letters; een **versleepbare meetlat** langs een lijnstuk (klikt vast aan de lijn en aan het begin van het lijnstuk); een **lijnstuk tekenen** door het oranje eindpunt te verslepen langs een meetlat (stappen van 1 mm). Werkt met touchscreen (touch-action: none). 1 cm = 40 eenheden in de SVG; op een kleiner scherm wordt alles samen kleiner, dus de meetlat blijft kloppen met het lijnstuk.
+- **Herleiden**: de trap (hint) en de tabel (Meer uitleg) uit de 2B-modules, nu in bron/35_trap.js (gedeeld met module 4). Basis met natuurlijke getallen (herleidKaartHeel), daarna met kommagetallen.
+- Catalogus: 1b-m3 8 onderdelen, 58 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook meetlat verslepen en lijnstukken tekenen), elke kaart 400 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 3 openzetten in het dashboard voor groep 1B.
+
+### 1B Module 4 · inhoud (28 november 2026, Tom Van Daele, branch tom/1b-module-4, bouwt verder op tom/1b-module-3)
+
+- Site-id **1b-m4**, prefix **1b_m4_inhoud_v1_**, map **1B/modules/module-4-inhoud/**, vierde tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 4 (werkboek), taak 4.1 en 4.2, toets 4.1 tot 4.3. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: maten (inhoudsmaat kiezen, meer of minder dan 1 liter, van groot naar klein) · aflezen (maatbeker, spuit, **maatbeker aanduiden door op een streepje te tikken**, welke beker kan 1 liter) · schat (referentiematen) · herleiden (trap en tabel) · vraag (glazen en blikjes, **verhoudingstabel** met recepten, zinvol afronden, soep en drinkbussen) · puzzels · quiz · toets (zoals de grote toets 4.3).
+- Nieuw in bron/36_meten.js: `spuitSvg` (spuit met schaal tot 10 ml, streepjes van 0,2 ml) en `bekerKlik` (eigen vraag: tik op de maatbeker tot waar hij gevuld moet worden).
+- Geen rekenmachine: de toetsen van module 4 vermelden ze niet.
+- Catalogus: 1b-m4 8 onderdelen, 57 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook maatbeker aanduiden en verhoudingstabel), elke kaart 400 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 4 openzetten in het dashboard voor groep 1B.
+
+### 1B Module 5 · grafieken (28 november 2026, Tom Van Daele, branch tom/1b-module-5, bouwt verder op tom/1b-module-4)
+
+- Site-id **1b-m5**, prefix **1b_m5_grafieken_v1_**, map **1B/modules/module-5-grafieken/**, vijfde tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 5 (werkboek), taak 5.1, toets 5.1. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: tabel (tabellen lezen) · grafiek (staaf-, cirkel-, lijn- en beelddiagram, staafdiagram met twee reeksen, juist of fout) · freq (frequentietabel maken) · maken (**zelf een staafdiagram maken**: tikken op de juiste hoogte of het oranje streepje slepen) · puzzels · quiz · toets.
+- Nieuw: bron/37_grafiek.js met `staafSvg` (ook meerdere reeksen met legende), `lijnSvg`, `cirkelSvg` (aantallen in de stukken, legende ernaast), `beeldSvg` en `staafMaken` (eigen vraag). Geen getallen boven de staven: de leerling leest af op de as (stippellijnen tussen de streepjes).
+- Catalogus: 1b-m5 7 onderdelen, 44 vragen (het werkboek telt 10 bladzijden). Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook een staafdiagram maken door te tikken en te slepen), elke kaart 400 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 5 openzetten in het dashboard voor groep 1B.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek

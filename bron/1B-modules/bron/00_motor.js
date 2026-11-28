@@ -579,6 +579,7 @@ const niveauVan = r => r >= .9 ? 'prima' : r >= .7 ? 'goed' : r >= .5 ? 'voldoen
 
 /* TOETS = { titel, intro, kaarten:[kid, ...], verd:[kid, ...], verdTitel, kan:{ kid:'Ik-kan-zin' } }: elke kaart wordt een vraag; elk invulvak is één punt.
    verd (niet verplicht): een apart deel Verdieping achteraan, met een eigen score naast die van het basisdeel (1B, keuze van Tom).
+   koppen (niet verplicht): { vraagindex:'html' } zet een tussenkop vóór die vraag, bv. deel 1 zonder en deel 2 met rekenmachine.
    Na het verbeteren: Dit kan je al / Dit oefen je nog best, met de Ik-kan-zinnen van het werkboek en een knop Oefen dit. */
 function toetsPaneel(TOETS){
   const key = 'toets', pane = el('div', 'proeftoets');
@@ -619,6 +620,7 @@ function toetsPaneel(TOETS){
       it.goed = goed;
       if(st.klaar){ score += goed; if(it.verd) scoreV += goed; const hd = card.querySelector('.card-head'); hd.append(el('span', 'k-mark ' + (goed === it.inst.vragen.length ? 'ok' : 'bad'), `${goed}/${it.inst.vragen.length}`));
         if(it.inst.sol){ const s = el('div', 'sol', it.inst.sol); s.hidden = true; const l = knop('linkbtn', 'Toon oplossing', ()=>{ s.hidden = !s.hidden; l.textContent = s.hidden ? 'Toon oplossing' : 'Verberg oplossing'; }); const a = el('div', 'q-act'); a.append(l); main.append(a, s); } }
+      if(!it.verd && TOETS.koppen && TOETS.koppen[nr]) pane.append(el('div', 'pt-deel', TOETS.koppen[nr]));
       if(it.verd && !verdKop){ verdKop = true; pane.append(el('div', 'pt-deel', `<h3>Deel 2 · Verdieping${TOETS.verdTitel ? ': ' + TOETS.verdTitel : ''}</h3><p>Dit deel is moeilijker. Het krijgt een eigen score.</p>`)); }
       pane.append(card); if(it.inst.mount) it.inst.mount(card);
       return it;
