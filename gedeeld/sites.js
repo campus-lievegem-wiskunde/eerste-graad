@@ -1366,6 +1366,77 @@ export const SITES = [
   ]
  },
  {
+  "id": "1b-m2",
+  "titel": "Module 2 · Rekenen",
+  "kort": "Module 2",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-2-rekenen/",
+  "prefix": "1b_m2_rekenen_v1_",
+  "onderdelen": [
+   {
+    "id": "handig",
+    "naam": "Handig rekenen",
+    "toets": false,
+    "vragen": 15
+   },
+   {
+    "id": "tafels",
+    "naam": "Maaltafels",
+    "toets": false,
+    "vragen": 26
+   },
+   {
+    "id": "maaldeel",
+    "naam": "Vermenigvuldigen en delen",
+    "toets": false,
+    "vragen": 20
+   },
+   {
+    "id": "negatief",
+    "naam": "Negatieve getallen",
+    "toets": false,
+    "vragen": 7
+   },
+   {
+    "id": "taal",
+    "naam": "Wiskundetaal",
+    "toets": false,
+    "vragen": 13
+   },
+   {
+    "id": "schatten",
+    "naam": "Schatten",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "rekmach",
+    "naam": "Rekenmachine en zinvol afronden",
+    "toets": false,
+    "vragen": 14
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
   "id": "2b-m1",
   "titel": "Module 1 · Rekenen",
   "kort": "Module 1",

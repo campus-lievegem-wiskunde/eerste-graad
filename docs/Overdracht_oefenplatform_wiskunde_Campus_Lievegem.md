@@ -907,6 +907,19 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Getest: `node test/modules1b.js` (27 keer OK), elke kaart 400 keer (0 problemen), `node test/modules2b.js` en de catalogus. Geen wijziging aan firestore.rules.
 - Na het samenvoegen: module 1 openzetten in het dashboard voor groep 1B.
 
+### 1B Module 2 · rekenen (28 november 2026, Tom Van Daele, branch tom/1b-module-2, bouwt verder op tom/1b-module-1)
+
+- Site-id **1b-m2**, prefix **1b_m2_rekenen_v1_**, map **1B/modules/module-2-rekenen/**, tweede tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 2 (werkboek) en toets 2.1 tot 2.7. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: handig (optellen en aftrekken met invulbare hints: splitsen, soort bij soort, nullen) · tafels (maal- en deeltafels, rooster, keer, delen met rest) · maaldeel (x en : 10, 100, 1 000, dubbel en helft, nullen, vraagstukken) · negatief (warmer en kouder op de getallenas, lift, verschil) · taal (wiskundetaal: bewerking kiezen in een keuzelijst) · schatten (zonder rekenmachine) · rekmach (rekenmachine en zinvol afronden, met rekenmachine) · puzzels (rekenpiramide, beeldraadsel, somvierkant) · quiz · toets.
+- Schatten: elke redelijke schatting telt (ongeveer 15 % naast de uitkomst), en altijd de schatting met de afgeronde getallen.
+- Proeftoets in twee delen met een tussenkop: deel 1 zonder en deel 2 met rekenmachine (nieuw in de motor: `TOETS.koppen`).
+- De maaltafeltrainer met badges komt los van de modules (voorstel in een aanvinkbare pagina).
+- Het somvierkant (pz_som) staat nu in bron/40_sudoku.js, zodat elke 1B-module het kan gebruiken.
+- Catalogus: 1b-m2 10 onderdelen, 100 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook module 2), elke kaart 500 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 2 openzetten in het dashboard voor groep 1B.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek

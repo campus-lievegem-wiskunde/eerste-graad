@@ -1,4 +1,4 @@
-/* 1B Modules (site 1b-m1, motor van de 2B-modules), met de nep-Firebase.
+/* 1B Modules (sites 1b-m1 en 1b-m2, motor van de 2B-modules), met de nep-Firebase.
    node test/modules1b.js   (eerst test/serve.sh)
    Leerling van klas 1B: tegel Modules op de 1B-pagina, verborgen onderdeel weg, kaart fout en juist, Nieuwe opgave,
    Verdieping (Romeinse cijfers), keuzelijst (wie is wie), volgorde aantikken, plaats aantikken op de getallenas,
@@ -11,7 +11,7 @@ const H = require('./helpers');
   const LK = { uid:'lk', email:'vandaele.tom@svsl.be', displayName:'Tom Van Daele' };
   const start = { 'leerkrachten/vandaele.tom@svsl.be':{ naam:'Tom Van Daele' },
     'leerlingen/peeters.lina@svsl.be':{ familienaam:'Peeters', voornaam:'Lina', klas:'1B', jaar:'1', stroom:'B' },
-    'groepen/1B':{ naam:'1B', jaar:'1', stroom:'B', soort:'klas B-stroom', leerkrachten:[LK.email], leerlingen:[LL.email], aan:{ '1b-m1':{ on:true, uit:['afronden'] } } } };
+    'groepen/1B':{ naam:'1B', jaar:'1', stroom:'B', soort:'klas B-stroom', leerkrachten:[LK.email], leerlingen:[LL.email], aan:{ '1b-m1':{ on:true, uit:['afronden'] }, '1b-m2':{ on:true, uit:[] } } } };
   const P = '1b_m1_getallen_v1_';
   const p = await H.pagina(ctx, start);
   await H.aanmelden(p, '1B/', LL); await p.waitForTimeout(1000);
@@ -99,6 +99,24 @@ const H = require('./helpers');
   const doc = (await H.fakedb(p))['voortgang/ll1b_1b-m1'];
   check(doc && doc.data && doc.data._res && doc.data._toets, 'voortgang staat in Firestore onder 1b-m1');
   check(!p.fouten.length, 'leerling: geen JavaScript-fouten ' + p.fouten.join(' | '));
+
+  /* module 2: rekenmachine en proeftoets in twee delen (zonder en met rekenmachine) */
+  await p.goto(H.B + '1B/modules/module-2-rekenen/'); await p.waitForTimeout(1500);
+  const nav2 = await p.locator('nav.side .lbl').allTextContents();
+  check(nav2.length === 10 && nav2[1] === 'Maaltafels', 'module 2: tien onderdelen: ' + nav2.join(', '));
+  await p.click('nav.side button:has-text("Rekenmachine")'); await p.waitForTimeout(200);
+  check(await p.locator('section#rekmach .rm-knop').count() === 1 && await p.locator('section#handig .rm-knop').count() === 0, 'module 2: knop Rekenmachine enkel bij het onderdeel met rekenmachine');
+  const kr = p.locator('[data-kaart="z_nodig"]'); await p.evaluate(()=>document.querySelector('[data-kaart="z_nodig"]')._vulJuist()); await kr.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await kr.locator('.kfb').innerText()), 'module 2: zinvol afronden juist');
+  await kr.locator('.inp').first().fill('1'); await kr.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/Nog niet juist/.test(await kr.locator('.kfb').innerText()) && /naar boven/.test(await kr.locator('.vfb').first().innerText()), 'module 2: fout bij zinvol afronden geeft de tip naar boven af te ronden');
+  await p.click('nav.side button:has-text("Proeftoets")'); await p.waitForTimeout(300);
+  const delen = await p.locator('section#toets .pt-deel h3').allTextContents();
+  check(delen.length === 2 && /zonder/.test(delen[0]) && /met rekenmachine/.test(delen[1]), 'module 2: proeftoets in twee delen: ' + delen.join(' / '));
+  await p.evaluate(()=>document.querySelector('.proeftoets')._vulJuist()); await p.click('.proeftoets .pt-actions .btn'); await p.waitForTimeout(300);
+  const sc2 = await p.locator('.proeftoets .score .big').innerText(); const [a2, b2] = sc2.split('/').map(Number);
+  check(a2 === b2 && b2 >= 30, 'module 2: proeftoets volledig juist: ' + sc2);
+  check(!p.fouten.length, 'module 2: geen JavaScript-fouten ' + p.fouten.join(' | '));
 
   /* leerkracht: alle onderdelen, Bord op een kaart, niet in de proeftoets */
   const q = await H.pagina(ctx, await H.fakedb(p));
