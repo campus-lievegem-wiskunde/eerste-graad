@@ -55,3 +55,9 @@ const KAMERS = {
     ] }
 };
 const SYMBOLEN = [['ster', '★', '#4f8fd9'], ['hart', '♥', '#e2574c'], ['zon', '☀', '#e0a800'], ['maan', '☾', '#8a6fd1']];
+/* teksten en tekening van het verhaal */
+const ESCAPE = {
+  dicht:'Deze attractie zit nog op slot', uitgangDicht:'De uitgang van het park is nog dicht',
+  eindeTitel:'Proficiat! Alle sleutels zijn terug.', eindeTekst:'Directeur Smits is heel blij. Jij mag als eerste in de nieuwe achtbaan!',
+  beeld:`<svg viewBox="0 0 160 110" width="150" aria-label="pretpark"><circle cx="52" cy="48" r="36" fill="none" stroke="#3BC1C5" stroke-width="4"/>${[0, 45, 90, 135].map(h=>`<line x1="16" y1="48" x2="88" y2="48" stroke="#3BC1C5" stroke-width="2" transform="rotate(${h} 52 48)"/>`).join('')}${[0, 60, 120, 180, 240, 300].map(h=>`<rect x="48" y="8" width="8" height="8" rx="2" fill="#FCAF17" transform="rotate(${h} 52 48)"/>`).join('')}<path d="M52 48 L36 104 M52 48 L68 104" stroke="#127A7F" stroke-width="4"/><path d="M84 104 C96 30 116 30 124 70 S146 104 156 40" fill="none" stroke="#e2574c" stroke-width="4"/><path d="M84 104h76" stroke="#173436" stroke-width="3"/></svg>`
+};

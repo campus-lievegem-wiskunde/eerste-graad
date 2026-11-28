@@ -2086,5 +2086,111 @@ export const SITES = [
     "vragen": 0
    }
   ]
+ },
+ {
+  "id": "2b-m6",
+  "titel": "Module 6 · Escape room",
+  "kort": "Module 6",
+  "jaar": "2B",
+  "rubriek": "modules",
+  "pad": "2B/modules/module-6-escaperoom/",
+  "prefix": "2b_m6_escape_v1_",
+  "onderdelen": [
+   {
+    "id": "kleed",
+    "naam": "De kleedkamer",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "opslag",
+    "naam": "De opslagruimte",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "food",
+    "naam": "De foodtruck",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "licht",
+    "naam": "De lichtregie",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "podium",
+    "naam": "Het podium",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "uitgang",
+    "naam": "Het optreden",
+    "toets": false,
+    "vragen": 0
+   }
+  ]
+ },
+ {
+  "id": "2b-m7",
+  "titel": "Module 7 · Driehoek",
+  "kort": "Module 7",
+  "jaar": "2B",
+  "rubriek": "modules",
+  "pad": "2B/modules/module-7-driehoek/",
+  "prefix": "2b_m7_driehoek_v1_",
+  "onderdelen": [
+   {
+    "id": "zijden",
+    "naam": "Zijden, basis en hoogte",
+    "toets": false,
+    "vragen": 6
+   },
+   {
+    "id": "soorten",
+    "naam": "Soorten driehoeken",
+    "toets": false,
+    "vragen": 13
+   },
+   {
+    "id": "omtrek",
+    "naam": "Omtrek",
+    "toets": false,
+    "vragen": 8
+   },
+   {
+    "id": "opp",
+    "naam": "Oppervlakte",
+    "toets": false,
+    "vragen": 13
+   },
+   {
+    "id": "tekenen",
+    "naam": "Driehoeken tekenen",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
  }
 ];

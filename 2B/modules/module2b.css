@@ -320,3 +320,11 @@ body.ibn-open{ overflow:hidden; }
 .kd-slot .ic,.ok-ster .ic{width:56px;height:56px;color:var(--orange)}
 .oorkonde{border-color:var(--orange);background:linear-gradient(135deg,#fff4dc,#ffffff)}
 @media(max-width:900px){.kamer-raster{grid-template-columns:1fr}}
+.kamer-verhaal{display:flex;gap:16px;align-items:center}
+.kv-beeld{flex:none}
+.kv-beeld svg{display:block}
+.fk-rij{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:600px){.kv-beeld{display:none}}
+/* ---------- 2B module 7: driehoek ---------- */
+.bh svg{max-width:100%;height:auto;touch-action:manipulation}
+.bh .ak-zone{cursor:pointer}

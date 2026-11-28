@@ -963,6 +963,26 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Getest: `node test/modules1b.js` (kamer op slot, hint na twee fouten, cijfers en symbolen, foute en juiste code, volgende kamer open, voortgang), `node bron/1B-modules/hulp/escape.js` (elke opdracht 400 keer). Geen wijziging aan firestore.rules.
 - Na het samenvoegen: module 6 openzetten in het dashboard voor groep 1B.
 
+#### 2B Module 6 · escape room "Backstage op Festival Klankveld" (28 november 2026, Tom Van Daele, branch tom/2b-module-6, bouwt verder op tom/1b-module-6)
+
+- Site-id **2b-m6**, prefix **2b_m6_escape_v1_**, map **2B/modules/module-6-escaperoom/**, zesde tegel op 2B/modules/. Vervangt **Code Max 1** van 2B (herhaling van 2B module 1 tot 5).
+- Keuzes van Tom (aanvinkbare pagina, 28 november 2026): verhaal backstage op een muziekfestival; dezelfde werking als de escape room van 1B met een eigen verhaal en tekening.
+- Verhaal (verzonnen): zangeres Nova kan niet op het podium van Festival Klankveld omdat alle deuren op slot zitten. Ruimtes: **kleed** (gemiddelde, mediaan, geld, temperatuur), **opslag** (herleiden: lengte, massa, inhoud, vlaktematen), **food** (prijs per kg, verhoudingstabel, geld tellen, wisselgeld; met rekenmachine), **licht** (coördinaten in een assenstelsel en een letterrooster), **podium** (vlakke figuren en ruimtefiguren, omtrek en oppervlakte), daarna **uitgang** (het optreden). Symbolen ♪ ★ ϟ ♥.
+- **Gedeelde escape-motor**: bron/1B-modules/bron/45_escape.js (vroeger m6/70_escape.js). Het modulebestand geeft KAMERS, SYMBOLEN en ESCAPE (teksten van de dichte deur, het einde en een SVG-tekening bij het verhaal). De 2B-module wordt gebouwd met dezelfde bron: `bron/1B-modules/build.sh 2b6` (map m2b6/). De bestaande 2B-modules 1 tot 5 blijven gebouwd zoals voorheen.
+- Catalogus: 2b-m6 6 onderdelen, 25 vragen. Test: `node test/escaperoom2b.js` (12 keer OK); `node bron/1B-modules/hulp/escape.js 400 2B`. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 6 openzetten in het dashboard voor groep 2B.
+
+#### 2B Module 7 · driehoek (28 november 2026, Tom Van Daele, branch tom/2b-module-7, bouwt verder op tom/2b-module-6)
+
+- Site-id **2b-m7**, prefix **2b_m7_driehoek_v1_**, map **2B/modules/module-7-driehoek/**, zevende tegel op 2B/modules/. Gebouwd met dezelfde bron als de 1B-modules: `bron/1B-modules/build.sh 2b7` (map m2b7/).
+- Bron: Max wiskunde 2B module 7 (werkboek), taak 7.1, toets 7.1. Oefeningen gelijkaardig, nooit identiek.
+- Keuzes van Tom (aanvinkbare pagina, 28 november 2026): onderdelen zoals het werkboek; driehoeken tekenen door hoekpunten aan te tikken op een rooster van 1 cm; tekenen met een passer stap voor stap met Toon mij hoe (echt tekenen met de passer blijft voor de klas); basis en hoogte aantikken: de basis wordt blauw, de hoogte rood. Leerlingen werken met een touchscreen.
+- Onderdelen: zijden (zijden en hoekpunten, basis en hoogte aantikken met stippellijnen als mogelijke hoogtes, ook bij een stompe driehoek met het verlengde van de basis; basis en hoogte tellen op het rooster) · soorten (volgens de zijden met maten, volgens de hoeken met graden, twee namen kiezen: gelijke zijden met een rood streepje, rechte hoek als losse L; waar of niet waar) · omtrek · opp (basis x hoogte : 2, op het rooster, vraagstukken, van oppervlakte naar hoogte; met rekenmachine) · tekenen (driehoek van een soort, rechthoekige driehoek op schaal, passer stap voor stap) · puzzels (raad slim en probeer, handen schudden) · quiz · toets.
+- Code: roosterTekenen en roosterSvg uit 2B module 5 (voor 3 punten), driehoekInfo (soort uit de hoekpunten: rechte hoek als het scalair product 0 is), maakDriehoek en soortVan (de soort wordt altijd uit de tekening berekend), basisHoogte (eigen vraag).
+- Catalogus: 2b-m7 8 onderdelen, 45 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/driehoek2b.js` (8 keer OK: basis en hoogte aantikken, verkeerde hoogte, driehoek op schaal tekenen, proeftoets, voortgang), elke kaart 300 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 7 openzetten in het dashboard voor groep 2B.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek
