@@ -200,3 +200,53 @@ body.ibn-open{ overflow:hidden; }
 .teken-fig svg, .schuifwrap svg{ touch-action:none; }
 .schuifwrap .schuif{ cursor:grab; }
 .nrfig{ display:flex; flex-direction:column; gap:.2rem; }
+
+/* ---------- 1B Modules (gedeeld met 2B): keuzelijst, volgorde, getallenas, maatbeker, auto's, lockers, huizen ---------- */
+.kl-sel{font:inherit;font-size:16px;min-height:40px;padding:4px 10px;border:2px solid var(--accent);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
+.kl-sel:hover{border-color:var(--orange)}
+.kl-sel:focus{outline:3px solid var(--orange);outline-offset:1px}
+.vin.kl.e-ok .kl-sel{border-color:var(--ok);background:var(--ok-soft,#e7f6ea)}
+.vin.kl.e-bad .kl-sel{border-color:var(--bad);background:var(--bad-soft,#fdeaea)}
+.vo-kies{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.vo-k{min-height:44px;min-width:64px;font-weight:700}
+.vo-k.gebruikt{opacity:.35}
+.vo-rij{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;padding:6px 10px;border:2px dashed var(--border);border-radius:10px}
+.vo-in{font-weight:700;padding:4px 10px;border-radius:8px;background:var(--accent-soft,#e6f7f7)}
+.vo-teken{font-weight:800;color:var(--accent-dark)}
+.vin.e-ok .vo-rij{border-color:var(--ok);border-style:solid}
+.vin.e-bad .vo-rij{border-color:var(--bad);border-style:solid}
+.asfig{margin:4px 0 30px}
+.asfig .as-vak{position:absolute;transform:translate(-50%,0)}
+.asfig .as-vak .inp{width:4.6em;text-align:center}
+.ak .ak-zone{cursor:pointer}
+.ak svg{touch-action:manipulation}
+.naast{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
+.naast-i{text-align:center}
+.fig-lbl{font-weight:700;margin-top:2px}
+.ptab td,.ptab th{min-width:2.2em;text-align:center}
+.groot{font-size:1.15em}
+.klein{font-size:.92em;color:var(--ink-soft)}
+.vgl{display:inline-block;min-width:5.5em;font-weight:700}
+.dic-w{color:var(--accent-dark)}
+.aanw{margin:0 0 8px;padding-left:20px;columns:2;column-gap:28px}
+.aanw li{margin:2px 0;break-inside:avoid}
+.autos{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.auto{display:flex;flex-direction:column;align-items:center;gap:4px;width:156px}
+.kasten{display:grid;grid-template-columns:repeat(4,64px);gap:6px}
+.kast{height:52px;border:2px solid var(--ink-soft);border-radius:6px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:17px;position:relative}
+.kast::after{content:'';position:absolute;right:8px;top:50%;width:6px;height:6px;border-radius:50%;background:var(--ink-soft)}
+.kast .kl{color:var(--accent-dark);font-size:19px}
+.huizen{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end}
+.huis{width:66px}
+.huis .dak{height:0;border-left:33px solid transparent;border-right:33px solid transparent;border-bottom:24px solid #e2574c}
+.huis .gevel{height:54px;border:2px solid var(--ink-soft);border-top:0;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:17px}
+.pt-deel{margin:22px 0 8px;padding:10px 14px;border-left:5px solid var(--orange);background:var(--orange-soft,#fff4dc);border-radius:8px}
+.pt-deel h3{margin:0 0 2px}
+.pt-deel p{margin:0}
+@media(max-width:760px){.aanw{columns:1}}
+.asfig{position:relative;width:100%;max-width:680px}
+.asfig svg{width:100%;height:auto}
+.vgl-rijen{display:grid;gap:8px;margin:8px 0}
+.vgl-rij{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.vgl-rij .vgl.l{text-align:right}
+.vgl-rij .choices{margin:0}

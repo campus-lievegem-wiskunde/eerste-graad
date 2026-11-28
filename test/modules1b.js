@@ -1,0 +1,112 @@
+/* 1B Modules (site 1b-m1, motor van de 2B-modules), met de nep-Firebase.
+   node test/modules1b.js   (eerst test/serve.sh)
+   Leerling van klas 1B: tegel Modules op de 1B-pagina, verborgen onderdeel weg, kaart fout en juist, Nieuwe opgave,
+   Verdieping (Romeinse cijfers), keuzelijst (wie is wie), volgorde aantikken, plaats aantikken op de getallenas,
+   puzzels tellen niet mee, Ik begrijp het niet, proeftoets met een apart deel Verdieping en feedback, voortgang in Firestore.
+   Leerkracht: Bord op een kaart, niet in de proeftoets. */
+const H = require('./helpers');
+(async()=>{
+  const { b, ctx } = await H.context({ breedte:1366 }); let ok = true; const check = (c, t)=>{ console.log((c ? 'OK   ' : 'FOUT ') + t); if(!c) ok = false; };
+  const LL = { uid:'ll1b', email:'peeters.lina@svsl.be', displayName:'Lina Peeters' };
+  const LK = { uid:'lk', email:'vandaele.tom@svsl.be', displayName:'Tom Van Daele' };
+  const start = { 'leerkrachten/vandaele.tom@svsl.be':{ naam:'Tom Van Daele' },
+    'leerlingen/peeters.lina@svsl.be':{ familienaam:'Peeters', voornaam:'Lina', klas:'1B', jaar:'1', stroom:'B' },
+    'groepen/1B':{ naam:'1B', jaar:'1', stroom:'B', soort:'klas B-stroom', leerkrachten:[LK.email], leerlingen:[LL.email], aan:{ '1b-m1':{ on:true, uit:['afronden'] } } } };
+  const P = '1b_m1_getallen_v1_';
+  const p = await H.pagina(ctx, start);
+  await H.aanmelden(p, '1B/', LL); await p.waitForTimeout(1000);
+  check(await p.locator('a.tegel[href="modules/"]:visible').count() === 1, 'tegel Modules op de 1B-pagina');
+  await p.goto(H.B + '1B/modules/'); await p.waitForTimeout(1000);
+  check(await p.locator('a.tegel[data-site="1b-m1"]:visible').count() === 1, 'module 1 staat open bij Modules');
+
+  await p.goto(H.B + '1B/modules/module-1-getallen/'); await p.waitForTimeout(1500);
+  const nav = await p.locator('nav.side .lbl').allTextContents();
+  check(nav.join('|') === 'Lezen en schrijven|Rang en waarde|Geld|Getallenas en aflezen|Rangschikken|Problemen oplossen|Puzzels|Snelle quiz|Proeftoets', 'onderdelen zonder het verborgen Afronden: ' + nav.join(', '));
+
+  /* een kaart: fout, dan juist, nieuwe opgave */
+  const kaart = p.locator('[data-kaart="l_leesbaar"]');
+  await kaart.locator('.inp').first().fill('12'); await kaart.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/Nog niet juist/.test(await kaart.locator('.kfb').innerText()), 'fout antwoord: Nog niet juist');
+  await p.evaluate(()=>document.querySelector('[data-kaart="l_leesbaar"]')._vulJuist()); await kaart.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await kaart.locator('.kfb').innerText()), 'juiste antwoorden: Juist!');
+  const res = await p.evaluate(P=>JSON.parse(localStorage.getItem(P + '_res') || '{}'), P);
+  check(['0', '1', '2'].every(i=>res['lezen_l_leesbaar_' + i] === 1), 'juist per vraag bewaard onder lezen_l_leesbaar_…');
+  const zaad = await p.evaluate(P=>JSON.parse(localStorage.getItem(P + 'k_l_leesbaar')).seed, P);
+  await kaart.locator('.refresh-btn').click(); await p.waitForTimeout(100);
+  check(zaad !== await p.evaluate(P=>JSON.parse(localStorage.getItem(P + 'k_l_leesbaar')).seed, P), 'Nieuwe opgave geeft nieuwe getallen');
+
+  /* Verdieping: Romeinse cijfers */
+  await p.click('section#lezen .tabs .tab:has-text("Verdieping")'); await p.waitForTimeout(100);
+  const rom = p.locator('[data-kaart="r_naar"]');
+  const romA = await p.evaluate(P=>{ const st = JSON.parse(localStorage.getItem(P + 'k_r_naar')); return window.__m1b.maakKaart('r_naar', st.seed).vragen.map(v=>v.toonA); }, P);
+  for(const [i, a] of romA.entries()) await rom.locator('.inp').nth(i).fill(a.toLowerCase());
+  await rom.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await rom.locator('.kfb').innerText()), 'Verdieping: Romeinse cijfers (ook in kleine letters) juist');
+  check(await rom.locator('.hintlink, .q-act .btn:has-text("Hint")').count() === 0, 'geen hints in Verdieping');
+
+  /* volgorde aantikken */
+  await p.click('nav.side button:has-text("Rangschikken")'); await p.waitForTimeout(200);
+  const vo = p.locator('[data-kaart="rs_rij"]');
+  const volg = await p.evaluate(P=>{ const st = JSON.parse(localStorage.getItem(P + 'k_rs_rij')); return window.__m1b.maakKaart('rs_rij', st.seed).vragen.map(v=>v.voorbeeld); }, P);
+  for(const [q, lijst] of volg.entries()) for(const i of lijst) await vo.locator('.vin').nth(q).locator('.vo-k').nth(i).click();
+  await vo.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await vo.locator('.kfb').innerText()), 'getallen en temperaturen in volgorde aantikken: Juist!');
+  /* vergelijken met de knoppen tussen de getallen */
+  const vg = p.locator('[data-kaart="rs_temp"]');
+  check(await vg.locator('.vgl-rij .choices').count() === 3, 'vergelijken: keuzeknoppen tussen de twee getallen');
+
+  /* plaats aantikken op de getallenas */
+  await p.click('nav.side button:has-text("Getallenas")'); await p.waitForTimeout(200);
+  const ak = p.locator('[data-kaart="a_klik"]');
+  const doel = await p.evaluate(P=>{ const st = JSON.parse(localStorage.getItem(P + 'k_a_klik')); return window.__m1b.maakKaart('a_klik', st.seed).vragen.map(v=>v.voorbeeld); }, P);
+  for(const [q, i] of doel.entries()){ await ak.locator('.ak').nth(q).locator(`[data-i="${i}"]`).click(); }
+  await ak.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await ak.locator('.kfb').innerText()), 'getal aantikken op de getallenas: Juist!');
+
+  /* keuzelijst: wie rijdt met welke auto */
+  await p.click('nav.side button:has-text("Problemen oplossen")'); await p.waitForTimeout(200);
+  const wie = p.locator('[data-kaart="pr_wie"]');
+  const namen = await p.evaluate(P=>{ const st = JSON.parse(localStorage.getItem(P + 'k_pr_wie')); return window.__m1b.maakKaart('pr_wie', st.seed).vragen.map(v=>v.voorbeeld); }, P);
+  for(const [i, n] of namen.entries()) await wie.locator('select.kl-sel').nth(i).selectOption(String(n));
+  await wie.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await wie.locator('.kfb').innerText()), 'wie is wie met keuzelijsten onder de auto\'s: Juist!');
+
+  /* Ik begrijp het niet */
+  const resVoor = await p.evaluate(P=>localStorage.getItem(P + '_res'), P);
+  await p.locator('[data-kaart="pr_veld"] .ibn-btn').click(); await p.waitForTimeout(150);
+  check(await p.locator('.ibn-venster .ibn-uitleg li').count() > 0 && await p.locator('.ibn-venster .vb-sol').count() === 1, 'Ik begrijp het niet: uitleg en een opgelost voorbeeld');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  check(await p.locator('.ibn-over').count() === 0 && resVoor === await p.evaluate(P=>localStorage.getItem(P + '_res'), P), 'venster sluit met Escape en er wordt niets bewaard');
+
+  /* puzzels tellen niet mee */
+  await p.click('nav.side button:has-text("Puzzels")'); await p.waitForTimeout(200);
+  await p.evaluate(()=>document.querySelector('[data-kaart="pz_som"]')._vulJuist()); await p.locator('[data-kaart="pz_som"] .q-act .btn').first().click(); await p.waitForTimeout(100);
+  const res2 = await p.evaluate(P=>JSON.parse(localStorage.getItem(P + '_res') || '{}'), P);
+  check(/^Juist/.test(await p.locator('[data-kaart="pz_som"] .kfb').innerText()) && !Object.keys(res2).some(k=>/^puzzels_/.test(k)), 'puzzel opgelost, telt niet mee');
+
+  /* proeftoets met deel Verdieping */
+  await p.click('nav.side button:has-text("Proeftoets")'); await p.waitForTimeout(300);
+  check(await p.locator('.proeftoets .pt-deel:has-text("Verdieping")').count() === 1, 'proeftoets heeft een apart deel Verdieping (Romeinse cijfers)');
+  check(await p.locator('.proeftoets .tkaart').count() === 13, 'proeftoets: 11 vragen + 2 vragen Verdieping');
+  await p.evaluate(()=>document.querySelector('.proeftoets')._vulJuist()); await p.waitForTimeout(100);
+  await p.click('.proeftoets .pt-actions .btn'); await p.waitForTimeout(300);
+  const sc = await p.locator('.proeftoets .score .big').innerText(); const [s1, n1] = sc.split('/').map(Number);
+  check(s1 === n1 && n1 >= 25 && /Verdieping: 8\/8/.test(await p.locator('.proeftoets .score').innerText()), 'proeftoets volledig juist: ' + sc + ' en Verdieping 8/8');
+  check(/Niets/.test(await p.locator('.tfeedback .tf-nog').innerText()), 'feedback: niets bij Dit oefen je nog best');
+  const toets = await p.evaluate(P=>JSON.parse(localStorage.getItem(P + '_toets') || '{}'), P);
+  check(toets.toets_1 && toets.toets_1.score === s1 + 8, 'score (basis + verdieping) bewaard onder toets_1');
+  await p.evaluate(()=>window.dispatchEvent(new Event('pagehide'))); await p.waitForTimeout(800);
+  const doc = (await H.fakedb(p))['voortgang/ll1b_1b-m1'];
+  check(doc && doc.data && doc.data._res && doc.data._toets, 'voortgang staat in Firestore onder 1b-m1');
+  check(!p.fouten.length, 'leerling: geen JavaScript-fouten ' + p.fouten.join(' | '));
+
+  /* leerkracht: alle onderdelen, Bord op een kaart, niet in de proeftoets */
+  const q = await H.pagina(ctx, await H.fakedb(p));
+  await H.aanmelden(q, '1B/modules/module-1-getallen/', LK); await q.waitForTimeout(1500);
+  check(await q.locator('nav.side button:has-text("Afronden")').count() === 1, 'leerkracht ziet ook het verborgen onderdeel Afronden');
+  check(await q.locator('section#lezen .card .px-bord-btn').count() > 3, 'leerkracht: knop Bord op de kaarten');
+  await q.click('nav.side button:has-text("Proeftoets")'); await q.waitForTimeout(300);
+  check(await q.locator('section#toets .px-bord-btn').count() === 0, 'geen Bord in de proeftoets');
+  check(!q.fouten.length, 'leerkracht: geen JavaScript-fouten ' + q.fouten.join(' | '));
+  await b.close(); process.exit(ok ? 0 : 1);
+})();

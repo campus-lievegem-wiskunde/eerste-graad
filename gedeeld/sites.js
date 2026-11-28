@@ -1295,6 +1295,77 @@ export const SITES = [
   ]
  },
  {
+  "id": "1b-m1",
+  "titel": "Module 1 · Getallen",
+  "kort": "Module 1",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-1-getallen/",
+  "prefix": "1b_m1_getallen_v1_",
+  "onderdelen": [
+   {
+    "id": "lezen",
+    "naam": "Lezen en schrijven",
+    "toets": false,
+    "vragen": 26
+   },
+   {
+    "id": "rang",
+    "naam": "Rang en waarde",
+    "toets": false,
+    "vragen": 20
+   },
+   {
+    "id": "geld",
+    "naam": "Geld",
+    "toets": false,
+    "vragen": 11
+   },
+   {
+    "id": "as",
+    "naam": "Getallenas en aflezen",
+    "toets": false,
+    "vragen": 13
+   },
+   {
+    "id": "rangschik",
+    "naam": "Rangschikken",
+    "toets": false,
+    "vragen": 16
+   },
+   {
+    "id": "afronden",
+    "naam": "Afronden",
+    "toets": false,
+    "vragen": 20
+   },
+   {
+    "id": "problemen",
+    "naam": "Problemen oplossen",
+    "toets": false,
+    "vragen": 15
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
   "id": "2b-m1",
   "titel": "Module 1 · Rekenen",
   "kort": "Module 1",

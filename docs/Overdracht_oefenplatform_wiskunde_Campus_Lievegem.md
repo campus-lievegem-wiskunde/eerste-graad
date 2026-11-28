@@ -887,6 +887,26 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Afspraken: x-as groen, y-as rood; rechte hoek als losse L. **Bouwsels in vaste kleuren** (ook in 2A en 2B Wiskundige problemen, PR 40): voorkant geel, bovenkant rood, rechterzijkant blauw, achter- en linkerkant grijs; elke kant houdt zijn kleur bij het draaien en boven de figuur staat van waar je kijkt, met een knop terug naar voren. Bouwplaat van de kegel: het grondvlak raakt de boog.
 - Test: node test/modules2b.js.
 
+### 1B Module 1 · getallen (28 november 2026, Tom Van Daele, branch tom/1b-module-1)
+
+- Site-id **1b-m1**, prefix **1b_m1_getallen_v1_**, map **1B/modules/module-1-getallen/**. Nieuwe pagina **1B/modules/** met de tegels van de 1B-modules, en een tegel **Modules** op 1B/index.html (zoals op de 2B-pagina).
+- Bron: Max wiskunde 1B module 1 (werkboek), taak 1.1 en 1.2+, toets 1.2 en toets 1.3 (versie /25 en versie /30 met Romeinse cijfers). Oefeningen gelijkaardig, nooit identiek; alles wordt door de code berekend.
+- Keuzes van Tom (aanvinkbare pagina, 28 november 2026, telkens de aanbevolen keuze), geldig voor de zes 1B-modules:
+  - Sites 1b-m1 tot 1b-m6: module-1-getallen, module-2-rekenen, module-3-lengte, module-4-inhoud, module-5-grafieken, module-6-escaperoom; prefixen 1b_m1_getallen_v1_, 1b_m2_rekenen_v1_, 1b_m3_lengte_v1_, 1b_m4_inhoud_v1_, 1b_m5_grafieken_v1_, 1b_m6_escape_v1_.
+  - **Motor van de 2B-modules** en **één gedeeld stijlbestand** voor alle B-modules: 1B laadt 2B/modules/module2b.css. Omvang zoals 2B, met een apart onderdeel Puzzels (telt niet mee), een snelle quiz en één proeftoets per module.
+  - **Puzzels horen niet in de proeftoets** (ook niet in 2B).
+  - Verdieping alleen waar toets of werkboek een moeilijker deel heeft. Basisrekentoestel enkel in onderdelen met rekenmachine. Kaarten van 2B mogen hergebruikt worden met getallen en zinnen op 1B-niveau; kaart-id's en opslag blijven apart per module.
+  - Eén branch en pull request per module, met een voorbeeld-artifact om na te kijken.
+  - Module 1: Romeinse cijfers als **Verdieping** (tabblad bij Lezen en schrijven) en als **apart deel Verdieping in de proeftoets**; een **getallendictee** met de voorleesstem; **wie is wie** met getekende auto's en een keuzelijst onder elke auto.
+  - Leerlingen werken met een **touchscreen**: aantikken in plaats van slepen waar het kan (volgorde aantikken, plaats aantikken op de getallenas, keuzelijsten).
+- Onderdelen: lezen (Verdieping: Romeinse cijfers) · rang · geld · as (getallenas en aflezen: maatbeker, thermometer) · rangschik · afronden · problemen (honderdveld, lockers, huisnummers, wie is wie) · puzzels · quiz · toets.
+- Nieuw in de motor (enkel in de 1B-bron, 2B ongewijzigd): `TOETS.verd` en `verdTitel` voor een apart deel Verdieping met een eigen score (CLtoets krijgt basis + verdieping); `rekenmachine()` roept `Basisrekentoestel.wissel()` aan als gedeeld/basisrekentoestel.js geladen is, anders het eigen venster; nieuwe vraagsoorten in 30_eigen.js: `keuzelijst`, `volgorde`, `asKlik`, en figuren `asFig` (getallenas met invulvakjes), `maatbeker`, `thermometer`, `honderdveld`, `autoSvg`; `inWoorden` (getallen in woorden zoals het werkboek) en `romeins`.
+- module2b.css kreeg enkel nieuwe klassen (geen wijziging aan bestaande regels).
+- Catalogus: 1b-m1 10 onderdelen, 121 vragen (waarvan 8 Verdieping). Gemeten op 1366 × 650: alle kaarten passen op één scherm.
+- Bron in de projectkennis van Tom, map **1B-modules/**: bron/ (00_motor uit de gebouwde 2B-module 1 van main, 30_eigen, 40_sudoku, 90_opbouw), m1/ (50_kaarten, 60_uitleg, 80_secs), build.sh (`REPO=… ./build.sh 1`), hulp/controle.js (elke kaart vele keren), hulp/prev.js (schermafbeeldingen en één-schermmeting), hulp/bundel.py (voorbeeld zonder aanmelden).
+- Getest: `node test/modules1b.js` (27 keer OK), elke kaart 400 keer (0 problemen), `node test/modules2b.js` en de catalogus. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 1 openzetten in het dashboard voor groep 1B.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek
