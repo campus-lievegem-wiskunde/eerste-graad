@@ -1555,6 +1555,59 @@ export const SITES = [
   ]
  },
  {
+  "id": "1b-m5",
+  "titel": "Module 5 · Grafieken",
+  "kort": "Module 5",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-5-grafieken/",
+  "prefix": "1b_m5_grafieken_v1_",
+  "onderdelen": [
+   {
+    "id": "tabel",
+    "naam": "Tabellen lezen",
+    "toets": false,
+    "vragen": 7
+   },
+   {
+    "id": "grafiek",
+    "naam": "Grafieken lezen",
+    "toets": false,
+    "vragen": 24
+   },
+   {
+    "id": "freq",
+    "naam": "Frequentietabel",
+    "toets": false,
+    "vragen": 11
+   },
+   {
+    "id": "maken",
+    "naam": "Een staafdiagram maken",
+    "toets": false,
+    "vragen": 2
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
   "id": "2b-m1",
   "titel": "Module 1 · Rekenen",
   "kort": "Module 1",
