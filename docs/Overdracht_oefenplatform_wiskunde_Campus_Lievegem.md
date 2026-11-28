@@ -983,6 +983,18 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Getest: `node test/driehoek2b.js` (8 keer OK: basis en hoogte aantikken, verkeerde hoogte, driehoek op schaal tekenen, proeftoets, voortgang), elke kaart 300 keer. Geen wijziging aan firestore.rules.
 - Na het samenvoegen: module 7 openzetten in het dashboard voor groep 2B.
 
+#### Tafeltrainer (28 november 2026, Tom Van Daele, branch tom/tafeltrainer, bouwt verder op tom/codemax1-driehoek-naar-main)
+
+- Map **tafeltrainer/**, site-id **tafels**, prefix **tafels_v1_**, tegel **Tafeltrainer** bij Hulpmiddelen op de startpagina. Voor de hele eerste graad (`"jaar": "*"` in sites.js).
+- **Altijd open** (`data-altijd="1"` op de body, `"altijd": true` in sites.js): aanmelden.js slaat het openzetten over, ook voor een leerling zonder groep; geen rekentoestelknop en geen Bekijk als leerling. De voortgang wordt wel bewaard bij het schoolaccount (voortgang/<uid>_tafels, data.staat). In het dashboard staat de tafeltrainer niet bij Openzetten en niet bij Site openzetten voor alle groepen, wel bij Voortgang (rubriek Hulpmiddelen).
+- Keuzes van Tom (aanvinkbare pagina, 28 november 2026): tafels van 1 tot 10, **maal- en deeltafels door elkaar** (niet enkel maal); oefenvormen Oefenen (door elkaar, enkel maal of enkel deel), Deeltafels (56 : 8 en 8 × ? = 56), Sprint van 1 minuut (record), Rooster (15 lege vakjes, snelste tijd), Tafel van de dag (20 oefeningen, een tafel zonder goud), en Mijn badges.
+- Badges per tafel: **brons** 10 juist in totaal, **zilver** 20 na elkaar juist, **goud** 20 na elkaar juist en elk binnen 4 seconden. Een fout zet beide reeksen op 0; een trage juiste zet enkel de snelle reeks op 0. Het rooster telt mee voor brons en zilver, niet voor het tempo.
+- Elke gouden tafel geeft een stuk van een **eigen superheld** (geen bestaand personage): 1 masker, 2 handschoenen, 3 laarzen, 4 riem, 5 cape, 6 armbanden, 7 schouderstukken, 8 embleem (×), 9 pak, 10 stralenkrans. Alle tafels goud: badge **Tafelheld**. Een **vlammetje** telt de dagen op rij met minstens 20 juist. Geen klassement.
+- Een fout antwoord toont de juiste som en komt 3 vragen later terug; sommen die vaak fout gingen, komen vaker voor.
+- Touchscreen: groot cijferblok op het scherm, ook het toetsenbord werkt. Gemeten op 1366 × 650: elke oefenvorm past op één scherm (de uitleg bovenaan verdwijnt tijdens het oefenen).
+- Dashboard: per leerling oefentijd, aantal badges (goud, zilver, brons), B/Z/G per tafel, moeilijke tafels (grootste deel fout, minstens 5 antwoorden), vlammetje en sprint-record; klik op een naam voor de moeilijkste sommen en de cijfers per tafel.
+- Getest: `node test/tafeltrainer.js` (26 keer OK). Geen wijziging aan firestore.rules (een leerling mag al zijn eigen voortgang schrijven voor elke site).
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek

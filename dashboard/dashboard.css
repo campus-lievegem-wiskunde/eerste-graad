@@ -146,3 +146,7 @@ table.opdr-tabel td.hand{ text-decoration:underline; text-underline-offset:3px; 
 .cr-balk .rij{ align-items:center; }
 .cr-balk select{ font:inherit; padding:.3rem .45rem; border:2px solid var(--tq); border-radius:.5rem; background:var(--card); color:var(--ink); max-width:100%; }
 .cr-melding{ margin:0; }
+/* tafeltrainer: aantal badges per soort (goud, zilver, brons) */
+.med{ display:inline-block; min-width:1.35rem; margin:0 .12rem; padding:0 .25rem; border-radius:99px; font-size:.82rem; line-height:1.35rem; text-align:center; color:#2b2b2b; }
+.med.g{ background:#ffd75e; } .med.z{ background:#dfe4ea; } .med.b{ background:#e6a46b; }
+.tafels-dt td.c{ text-align:center; }

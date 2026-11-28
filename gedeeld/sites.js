@@ -2192,5 +2192,54 @@ export const SITES = [
     "vragen": 0
    }
   ]
+ },
+ {
+  "id": "tafels",
+  "titel": "Tafeltrainer",
+  "kort": "Tafels",
+  "jaar": "*",
+  "rubriek": "hulpmiddelen",
+  "pad": "tafeltrainer/",
+  "prefix": "tafels_v1_",
+  "altijd": true,
+  "tafels": true,
+  "onderdelen": [
+   {
+    "id": "oefenen",
+    "naam": "Oefenen",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "deel",
+    "naam": "Deeltafels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "sprint",
+    "naam": "Sprint van 1 minuut",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "rooster",
+    "naam": "Rooster",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "dag",
+    "naam": "Tafel van de dag",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "badges",
+    "naam": "Mijn badges",
+    "toets": false,
+    "vragen": 0
+   }
+  ]
  }
 ];
