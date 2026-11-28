@@ -19,6 +19,7 @@ node test/wiskundigeproblemen1b.js  # 1B Wiskundige problemen oplossen (zelfde i
 node test/modules1b.js        # 1B Modules: tegel Modules op 1B, verborgen onderdeel, kaart, Verdieping (Romeinse cijfers), volgorde en getallenas aantikken, keuzelijst, proeftoets met deel Verdieping, Bord
 node test/escaperoom2b.js     # 2B Module 6 escape room: kamers na elkaar, hint, cijfers en symbolen, slot, voortgang onder 2b-m6, leerkracht ziet alle kamers
 node test/driehoek2b.js       # 2B Module 7 driehoek: basis en hoogte aantikken, driehoek tekenen op het rooster, proeftoets, voortgang onder 2b-m7
+node test/tafeltrainer.js      # Tafeltrainer: altijd open (ook zonder groep), maal en deel door elkaar, brons/zilver/goud, superheld, rooster, sprint, tafel van de dag, dashboard
 node test/modules2b.js        # 2B Modules 1-5: openzetten, kaart controleren, nieuwe opgave, Ik begrijp het niet, puzzels tellen niet mee, rekenmachine, proeftoets met feedback en Oefen dit, punten in het assenstelsel, vierhoek tekenen, geodriehoek, Bord
 node test/koppelteken.js      # e-mailadres met koppelteken: melding met het echte adres, nieuwe leerling met eigen adres
 node test/allesopen.js        # Beheer: site openzetten voor alle groepen van een jaar

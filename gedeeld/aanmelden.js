@@ -16,6 +16,7 @@ export const app = initializeApp(C.firebaseConfig);
 export const auth = A.getAuth(app);
 export let db = F.getFirestore(app);
 const B = document.body, site = B.dataset.site || 'site', PREFIX = B.dataset.prefix || null, INHOUD = B.dataset.inhoud || null;
+const ALTIJD = B.dataset.altijd === '1';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if(cls) e.className = cls; if(html != null) e.innerHTML = html; return e; };
 const ls = { get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, keys:()=>{ try{ return Object.keys(localStorage); }catch(e){ return []; } } };
 const rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
@@ -320,8 +321,12 @@ async function start(u){
   if(rol === 'leerling') tegelsFilteren(groepen);
   if(!PREFIX || !INHOUD) return;
 
-  /* zichtbaarheid van deze site */
-  if(rol === 'leerling'){
+  /* zichtbaarheid van deze site. Een site met data-altijd="1" (de tafeltrainer) staat altijd open voor iedereen, ook zonder groep;
+     geen openzetten, geen rekentoestelknop en geen Bekijk als leerling. De voortgang wordt wel bewaard. Afspraak Tom Van Daele, 28 november 2026. */
+  if(ALTIJD){
+    if(rol !== 'leerling'){ const m = document.querySelector('.info-box');
+      if(m) m.insertAdjacentElement('afterend', el('div', 'tip lk-tip', `<div>Je bekijkt de tafeltrainer als <b>${rol}</b>. Hij staat altijd open voor alle leerlingen. Hun badges, moeilijke tafels en oefentijd zie je in het dashboard.${db.zandbak ? ' Je antwoorden blijven in je oefenomgeving in deze browser.' : ''}</div>`)); }
+  } else if(rol === 'leerling'){
     if(!groepen.length){ melding(geenGroep()); return; }
     const z = zichtbaarheid(groepen, site);
     if(!z.open){ melding(DICHT(z)); return; }
