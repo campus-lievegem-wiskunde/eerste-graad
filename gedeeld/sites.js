@@ -1295,6 +1295,319 @@ export const SITES = [
   ]
  },
  {
+  "id": "1b-m1",
+  "titel": "Module 1 · Getallen",
+  "kort": "Module 1",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-1-getallen/",
+  "prefix": "1b_m1_getallen_v1_",
+  "onderdelen": [
+   {
+    "id": "lezen",
+    "naam": "Lezen en schrijven",
+    "toets": false,
+    "vragen": 26
+   },
+   {
+    "id": "rang",
+    "naam": "Rang en waarde",
+    "toets": false,
+    "vragen": 20
+   },
+   {
+    "id": "geld",
+    "naam": "Geld",
+    "toets": false,
+    "vragen": 11
+   },
+   {
+    "id": "as",
+    "naam": "Getallenas en aflezen",
+    "toets": false,
+    "vragen": 13
+   },
+   {
+    "id": "rangschik",
+    "naam": "Rangschikken",
+    "toets": false,
+    "vragen": 16
+   },
+   {
+    "id": "afronden",
+    "naam": "Afronden",
+    "toets": false,
+    "vragen": 20
+   },
+   {
+    "id": "problemen",
+    "naam": "Problemen oplossen",
+    "toets": false,
+    "vragen": 15
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
+  "id": "1b-m2",
+  "titel": "Module 2 · Rekenen",
+  "kort": "Module 2",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-2-rekenen/",
+  "prefix": "1b_m2_rekenen_v1_",
+  "onderdelen": [
+   {
+    "id": "handig",
+    "naam": "Handig rekenen",
+    "toets": false,
+    "vragen": 15
+   },
+   {
+    "id": "tafels",
+    "naam": "Maaltafels",
+    "toets": false,
+    "vragen": 26
+   },
+   {
+    "id": "maaldeel",
+    "naam": "Vermenigvuldigen en delen",
+    "toets": false,
+    "vragen": 20
+   },
+   {
+    "id": "negatief",
+    "naam": "Negatieve getallen",
+    "toets": false,
+    "vragen": 7
+   },
+   {
+    "id": "taal",
+    "naam": "Wiskundetaal",
+    "toets": false,
+    "vragen": 13
+   },
+   {
+    "id": "schatten",
+    "naam": "Schatten",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "rekmach",
+    "naam": "Rekenmachine en zinvol afronden",
+    "toets": false,
+    "vragen": 14
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
+  "id": "1b-m3",
+  "titel": "Module 3 · Lengte",
+  "kort": "Module 3",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-3-lengte/",
+  "prefix": "1b_m3_lengte_v1_",
+  "onderdelen": [
+   {
+    "id": "eenheid",
+    "naam": "Grootheden en eenheden",
+    "toets": false,
+    "vragen": 14
+   },
+   {
+    "id": "schat",
+    "naam": "Referentiematen en schatten",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "meten",
+    "naam": "Meten",
+    "toets": false,
+    "vragen": 10
+   },
+   {
+    "id": "herleiden",
+    "naam": "Herleiden",
+    "toets": false,
+    "vragen": 14
+   },
+   {
+    "id": "vraag",
+    "naam": "Vraagstukken",
+    "toets": false,
+    "vragen": 15
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
+  "id": "1b-m4",
+  "titel": "Module 4 · Inhoud",
+  "kort": "Module 4",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-4-inhoud/",
+  "prefix": "1b_m4_inhoud_v1_",
+  "onderdelen": [
+   {
+    "id": "maten",
+    "naam": "Inhoudsmaten",
+    "toets": false,
+    "vragen": 11
+   },
+   {
+    "id": "aflezen",
+    "naam": "Meten en aflezen",
+    "toets": false,
+    "vragen": 11
+   },
+   {
+    "id": "schat",
+    "naam": "Referentiematen en schatten",
+    "toets": false,
+    "vragen": 7
+   },
+   {
+    "id": "herleiden",
+    "naam": "Herleiden",
+    "toets": false,
+    "vragen": 12
+   },
+   {
+    "id": "vraag",
+    "naam": "Vraagstukken",
+    "toets": false,
+    "vragen": 16
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
+  "id": "1b-m5",
+  "titel": "Module 5 · Grafieken",
+  "kort": "Module 5",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-5-grafieken/",
+  "prefix": "1b_m5_grafieken_v1_",
+  "onderdelen": [
+   {
+    "id": "tabel",
+    "naam": "Tabellen lezen",
+    "toets": false,
+    "vragen": 7
+   },
+   {
+    "id": "grafiek",
+    "naam": "Grafieken lezen",
+    "toets": false,
+    "vragen": 24
+   },
+   {
+    "id": "freq",
+    "naam": "Frequentietabel",
+    "toets": false,
+    "vragen": 11
+   },
+   {
+    "id": "maken",
+    "naam": "Een staafdiagram maken",
+    "toets": false,
+    "vragen": 2
+   },
+   {
+    "id": "puzzels",
+    "naam": "Puzzels",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets",
+    "naam": "Proeftoets",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
   "id": "2b-m1",
   "titel": "Module 1 · Rekenen",
   "kort": "Module 1",

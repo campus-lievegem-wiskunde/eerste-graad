@@ -887,11 +887,70 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Afspraken: x-as groen, y-as rood; rechte hoek als losse L. **Bouwsels in vaste kleuren** (ook in 2A en 2B Wiskundige problemen, PR 40): voorkant geel, bovenkant rood, rechterzijkant blauw, achter- en linkerkant grijs; elke kant houdt zijn kleur bij het draaien en boven de figuur staat van waar je kijkt, met een knop terug naar voren. Bouwplaat van de kegel: het grondvlak raakt de boog.
 - Test: node test/modules2b.js.
 
-#### 2B Modules: geen puzzels in de proeftoets (28 november 2026, Tom Van Daele, branch tom/2b-proeftoets-zonder-puzzel)
+### 1B Module 1 · getallen (28 november 2026, Tom Van Daele, branch tom/1b-module-1)
 
-- Afspraak (Tom, 28 november 2026, ook voor 1B): puzzels horen niet in een proeftoets; ze blijven in het eigen onderdeel Puzzels.
-- 2B module 5: het somvierkant (pz_som) is uit TOETS.kaarten en TOETS.kan gehaald. De andere 2B-proeftoetsen hadden geen puzzel.
-- Rechtstreeks aangepast in 2B/modules/module-5-vierhoeken/inhoud.js; wie opnieuw bouwt uit de bron, past ook 2B-modules/m5/80_secs.js aan. Bestaande proeftoetsen van leerlingen krijgen bij het openen een nieuwe opgave zonder de puzzel (de laatste score blijft in het dashboard). Geen wijziging aan firestore.rules.
+- Site-id **1b-m1**, prefix **1b_m1_getallen_v1_**, map **1B/modules/module-1-getallen/**. Nieuwe pagina **1B/modules/** met de tegels van de 1B-modules, en een tegel **Modules** op 1B/index.html (zoals op de 2B-pagina).
+- Bron: Max wiskunde 1B module 1 (werkboek), taak 1.1 en 1.2+, toets 1.2 en toets 1.3 (versie /25 en versie /30 met Romeinse cijfers). Oefeningen gelijkaardig, nooit identiek; alles wordt door de code berekend.
+- Keuzes van Tom (aanvinkbare pagina, 28 november 2026, telkens de aanbevolen keuze), geldig voor de zes 1B-modules:
+  - Sites 1b-m1 tot 1b-m6: module-1-getallen, module-2-rekenen, module-3-lengte, module-4-inhoud, module-5-grafieken, module-6-escaperoom; prefixen 1b_m1_getallen_v1_, 1b_m2_rekenen_v1_, 1b_m3_lengte_v1_, 1b_m4_inhoud_v1_, 1b_m5_grafieken_v1_, 1b_m6_escape_v1_.
+  - **Motor van de 2B-modules** en **één gedeeld stijlbestand** voor alle B-modules: 1B laadt 2B/modules/module2b.css. Omvang zoals 2B, met een apart onderdeel Puzzels (telt niet mee), een snelle quiz en één proeftoets per module.
+  - **Puzzels horen niet in de proeftoets** (ook niet in 2B).
+  - Verdieping alleen waar toets of werkboek een moeilijker deel heeft. Basisrekentoestel enkel in onderdelen met rekenmachine. Kaarten van 2B mogen hergebruikt worden met getallen en zinnen op 1B-niveau; kaart-id's en opslag blijven apart per module.
+  - Eén branch en pull request per module, met een voorbeeld-artifact om na te kijken.
+  - Module 1: Romeinse cijfers als **Verdieping** (tabblad bij Lezen en schrijven) en als **apart deel Verdieping in de proeftoets**; een **getallendictee** met de voorleesstem; **wie is wie** met getekende auto's en een keuzelijst onder elke auto.
+  - Leerlingen werken met een **touchscreen**: aantikken in plaats van slepen waar het kan (volgorde aantikken, plaats aantikken op de getallenas, keuzelijsten).
+- Onderdelen: lezen (Verdieping: Romeinse cijfers) · rang · geld · as (getallenas en aflezen: maatbeker, thermometer) · rangschik · afronden · problemen (honderdveld, lockers, huisnummers, wie is wie) · puzzels · quiz · toets.
+- Nieuw in de motor (enkel in de 1B-bron, 2B ongewijzigd): `TOETS.verd` en `verdTitel` voor een apart deel Verdieping met een eigen score (CLtoets krijgt basis + verdieping); `rekenmachine()` roept `Basisrekentoestel.wissel()` aan als gedeeld/basisrekentoestel.js geladen is, anders het eigen venster; nieuwe vraagsoorten in 30_eigen.js: `keuzelijst`, `volgorde`, `asKlik`, en figuren `asFig` (getallenas met invulvakjes), `maatbeker`, `thermometer`, `honderdveld`, `autoSvg`; `inWoorden` (getallen in woorden zoals het werkboek) en `romeins`.
+- module2b.css kreeg enkel nieuwe klassen (geen wijziging aan bestaande regels).
+- Catalogus: 1b-m1 10 onderdelen, 121 vragen (waarvan 8 Verdieping). Gemeten op 1366 × 650: alle kaarten passen op één scherm.
+- **Bron in de repository**, map **bron/1B-modules/** (nieuw: zo loopt de bron nooit achter op de gebouwde bestanden, zoals bij de 2B-bron in de projectkennis): bron/ (00_motor uit de gebouwde 2B-module 1 van main, 30_eigen, 40_sudoku, 90_opbouw), m1/ (50_kaarten, 60_uitleg, 80_secs), build.sh (`bron/1B-modules/build.sh 1`), hulp/controle.js (`node bron/1B-modules/hulp/controle.js module-1-getallen 300`: elke kaart vele keren), hulp/prev.js (schermafbeeldingen en één-schermmeting), hulp/bundel.py (voorbeeld zonder aanmelden). Pas de bron aan en bouw opnieuw, niet inhoud.js.
+- Getest: `node test/modules1b.js` (27 keer OK), elke kaart 400 keer (0 problemen), `node test/modules2b.js` en de catalogus. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 1 openzetten in het dashboard voor groep 1B.
+
+### 1B Module 2 · rekenen (28 november 2026, Tom Van Daele, branch tom/1b-module-2, bouwt verder op tom/1b-module-1)
+
+- Site-id **1b-m2**, prefix **1b_m2_rekenen_v1_**, map **1B/modules/module-2-rekenen/**, tweede tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 2 (werkboek) en toets 2.1 tot 2.7. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: handig (optellen en aftrekken met invulbare hints: splitsen, soort bij soort, nullen) · tafels (maal- en deeltafels, rooster, keer, delen met rest) · maaldeel (x en : 10, 100, 1 000, dubbel en helft, nullen, vraagstukken) · negatief (warmer en kouder op de getallenas, lift, verschil) · taal (wiskundetaal: bewerking kiezen in een keuzelijst) · schatten (zonder rekenmachine) · rekmach (rekenmachine en zinvol afronden, met rekenmachine) · puzzels (rekenpiramide, beeldraadsel, somvierkant) · quiz · toets.
+- Schatten: elke redelijke schatting telt (ongeveer 15 % naast de uitkomst), en altijd de schatting met de afgeronde getallen.
+- Proeftoets in twee delen met een tussenkop: deel 1 zonder en deel 2 met rekenmachine (nieuw in de motor: `TOETS.koppen`).
+- De maaltafeltrainer met badges komt los van de modules (voorstel in een aanvinkbare pagina).
+- Het somvierkant (pz_som) staat nu in bron/40_sudoku.js, zodat elke 1B-module het kan gebruiken.
+- Catalogus: 1b-m2 10 onderdelen, 100 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook module 2), elke kaart 500 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 2 openzetten in het dashboard voor groep 1B.
+
+### 1B Module 3 · lengte (28 november 2026, Tom Van Daele, branch tom/1b-module-3, bouwt verder op tom/1b-module-2)
+
+- Site-id **1b-m3**, prefix **1b_m3_lengte_v1_**, map **1B/modules/module-3-lengte/**, derde tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 3 (werkboek), taak 3.1 tot 3.3, toets 3.1 tot 3.4. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: eenheid (grootheden en eenheden, lengtemaat kiezen, korter of langer) · schat (referentiematen, schatten met een deur of verdieping in een tekening) · meten · herleiden · vraag (vraagstukken, afstandentabel van een verzonnen land, past de vrachtwagen onder de brug) · puzzels · quiz · toets (zoals de grote toets 3.4).
+- **Meten op het scherm** (nieuw, bron/36_meten.js, ook voor latere modules): meetlat aflezen met letters; een **versleepbare meetlat** langs een lijnstuk (klikt vast aan de lijn en aan het begin van het lijnstuk); een **lijnstuk tekenen** door het oranje eindpunt te verslepen langs een meetlat (stappen van 1 mm). Werkt met touchscreen (touch-action: none). 1 cm = 40 eenheden in de SVG; op een kleiner scherm wordt alles samen kleiner, dus de meetlat blijft kloppen met het lijnstuk.
+- **Herleiden**: de trap (hint) en de tabel (Meer uitleg) uit de 2B-modules, nu in bron/35_trap.js (gedeeld met module 4). Basis met natuurlijke getallen (herleidKaartHeel), daarna met kommagetallen.
+- Catalogus: 1b-m3 8 onderdelen, 58 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook meetlat verslepen en lijnstukken tekenen), elke kaart 400 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 3 openzetten in het dashboard voor groep 1B.
+
+### 1B Module 4 · inhoud (28 november 2026, Tom Van Daele, branch tom/1b-module-4, bouwt verder op tom/1b-module-3)
+
+- Site-id **1b-m4**, prefix **1b_m4_inhoud_v1_**, map **1B/modules/module-4-inhoud/**, vierde tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 4 (werkboek), taak 4.1 en 4.2, toets 4.1 tot 4.3. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: maten (inhoudsmaat kiezen, meer of minder dan 1 liter, van groot naar klein) · aflezen (maatbeker, spuit, **maatbeker aanduiden door op een streepje te tikken**, welke beker kan 1 liter) · schat (referentiematen) · herleiden (trap en tabel) · vraag (glazen en blikjes, **verhoudingstabel** met recepten, zinvol afronden, soep en drinkbussen) · puzzels · quiz · toets (zoals de grote toets 4.3).
+- Nieuw in bron/36_meten.js: `spuitSvg` (spuit met schaal tot 10 ml, streepjes van 0,2 ml) en `bekerKlik` (eigen vraag: tik op de maatbeker tot waar hij gevuld moet worden).
+- Geen rekenmachine: de toetsen van module 4 vermelden ze niet.
+- Catalogus: 1b-m4 8 onderdelen, 57 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook maatbeker aanduiden en verhoudingstabel), elke kaart 400 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 4 openzetten in het dashboard voor groep 1B.
+
+### 1B Module 5 · grafieken (28 november 2026, Tom Van Daele, branch tom/1b-module-5, bouwt verder op tom/1b-module-4)
+
+- Site-id **1b-m5**, prefix **1b_m5_grafieken_v1_**, map **1B/modules/module-5-grafieken/**, vijfde tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 5 (werkboek), taak 5.1, toets 5.1. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: tabel (tabellen lezen) · grafiek (staaf-, cirkel-, lijn- en beelddiagram, staafdiagram met twee reeksen, juist of fout) · freq (frequentietabel maken) · maken (**zelf een staafdiagram maken**: tikken op de juiste hoogte of het oranje streepje slepen) · puzzels · quiz · toets.
+- Nieuw: bron/37_grafiek.js met `staafSvg` (ook meerdere reeksen met legende), `lijnSvg`, `cirkelSvg` (aantallen in de stukken, legende ernaast), `beeldSvg` en `staafMaken` (eigen vraag). Geen getallen boven de staven: de leerling leest af op de as (stippellijnen tussen de streepjes).
+- Catalogus: 1b-m5 7 onderdelen, 44 vragen (het werkboek telt 10 bladzijden). Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook een staafdiagram maken door te tikken en te slepen), elke kaart 400 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 5 openzetten in het dashboard voor groep 1B.
 
 ## Stappenplannen
 
