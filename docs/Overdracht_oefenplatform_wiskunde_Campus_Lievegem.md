@@ -887,6 +887,12 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Afspraken: x-as groen, y-as rood; rechte hoek als losse L. **Bouwsels in vaste kleuren** (ook in 2A en 2B Wiskundige problemen, PR 40): voorkant geel, bovenkant rood, rechterzijkant blauw, achter- en linkerkant grijs; elke kant houdt zijn kleur bij het draaien en boven de figuur staat van waar je kijkt, met een knop terug naar voren. Bouwplaat van de kegel: het grondvlak raakt de boog.
 - Test: node test/modules2b.js.
 
+#### 2B Modules: geen puzzels in de proeftoets (28 november 2026, Tom Van Daele, branch tom/2b-proeftoets-zonder-puzzel)
+
+- Afspraak (Tom, 28 november 2026, ook voor 1B): puzzels horen niet in een proeftoets; ze blijven in het eigen onderdeel Puzzels.
+- 2B module 5: het somvierkant (pz_som) is uit TOETS.kaarten en TOETS.kan gehaald. De andere 2B-proeftoetsen hadden geen puzzel.
+- Rechtstreeks aangepast in 2B/modules/module-5-vierhoeken/inhoud.js; wie opnieuw bouwt uit de bron, past ook 2B-modules/m5/80_secs.js aan. Bestaande proeftoetsen van leerlingen krijgen bij het openen een nieuwe opgave zonder de puzzel (de laatste score blijft in het dashboard). Geen wijziging aan firestore.rules.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek
