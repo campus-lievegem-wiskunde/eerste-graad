@@ -99,5 +99,9 @@ const H = require('./helpers'); const fs = require('fs'); const path = require('
   await r.click('.tab:has-text("Openzetten")').catch(()=>{}); await r.waitForTimeout(400);
   check(!/Tafeltrainer/.test(await r.locator('main').innerText()), 'Openzetten: tafeltrainer staat er niet bij (altijd open)');
   check(!r.fouten.length, 'leerkracht: geen JavaScript-fouten ' + r.fouten.join(' | '));
+  /* één tik = één cijfer (melding Tom, 28 november 2026): pointerdown gevolgd door click met detail 0, zoals op een touchscreen */
+  await p.click('nav.side button[data-h="oefenen"]'); await p.click('.tt-start'); await p.waitForTimeout(900);
+  await p.evaluate(()=>{ const k = document.querySelector('.tt-blok button[data-c="4"]'); k.dispatchEvent(new PointerEvent('pointerdown', { bubbles:true })); k.dispatchEvent(new MouseEvent('click', { bubbles:true, detail:0 })); });
+  check(await p.locator('.tt-in').innerText() === '4', 'één tik op het cijferblok geeft één cijfer');
   await b.close(); process.exit(ok ? 0 : 1);
 })();

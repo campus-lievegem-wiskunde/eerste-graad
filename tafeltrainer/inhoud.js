@@ -154,8 +154,14 @@ function melding(html, feest){
 function blok(opOk){
   const w = document.createElement('div'); w.className = 'tt-blok';
   w.innerHTML = [7, 8, 9, 4, 5, 6, 1, 2, 3].map(c=>`<button type="button" data-c="${c}">${c}</button>`).join('') + '<button type="button" data-c="w" class="w" aria-label="Wissen">⌫</button><button type="button" data-c="0">0</button><button type="button" data-c="ok" class="ok">OK</button>';
-  w.addEventListener('pointerdown', e=>{ const b = e.target.closest('button'); if(!b) return; e.preventDefault(); opOk(b.dataset.c); });
-  w.addEventListener('click', e=>{ if(e.detail === 0){ const b = e.target.closest('button'); if(b) opOk(b.dataset.c); } }); /* toetsenbord: Enter op een knop */
+  /* één tik = één cijfer. Een tik geeft pointerdown én daarna click (op sommige touchscreens met detail 0): enkel pointerdown telt,
+     een click kort na een tik wordt genegeerd. Een click zonder tik ervoor (Enter of spatie op een knop) telt wel.
+     Twee pointerdowns op dezelfde knop binnen 60 ms (dubbel gemeld door het scherm) tellen als één. Melding Tom Van Daele, 28 november 2026. */
+  let laatsteTik = -1e9, laatsteKnop = null;
+  w.addEventListener('pointerdown', e=>{ const b = e.target.closest('button'); if(!b) return; e.preventDefault();
+    const t = e.timeStamp || nu(), dubbel = b === laatsteKnop && t - laatsteTik < 60; laatsteTik = t; laatsteKnop = b; if(!dubbel) opOk(b.dataset.c); });
+  w.addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; const t = e.timeStamp || nu();
+    if(t - laatsteTik < 800) return; opOk(b.dataset.c); });
   return w;
 }
 let toets = null;
