@@ -2086,5 +2086,52 @@ export const SITES = [
     "vragen": 0
    }
   ]
+ },
+ {
+  "id": "2b-m6",
+  "titel": "Module 6 · Escape room",
+  "kort": "Module 6",
+  "jaar": "2B",
+  "rubriek": "modules",
+  "pad": "2B/modules/module-6-escaperoom/",
+  "prefix": "2b_m6_escape_v1_",
+  "onderdelen": [
+   {
+    "id": "kleed",
+    "naam": "De kleedkamer",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "opslag",
+    "naam": "De opslagruimte",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "food",
+    "naam": "De foodtruck",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "licht",
+    "naam": "De lichtregie",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "podium",
+    "naam": "Het podium",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "uitgang",
+    "naam": "Het optreden",
+    "toets": false,
+    "vragen": 0
+   }
+  ]
  }
 ];

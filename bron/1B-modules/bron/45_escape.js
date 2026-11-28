@@ -1,5 +1,6 @@
 /* ============================================================
-   ESCAPE ROOM: één kamer per onderdeel (soort:'kamer').
+   ESCAPE ROOM (gedeeld door 1B module 6 en 2B module 6): één kamer per onderdeel (soort:'kamer').
+   Het modulebestand geeft KAMERS (opdrachten per kamer), SYMBOLEN en ESCAPE (teksten en tekening van het verhaal).
    - De kamers gaan na elkaar open; een leerkracht kan elke kamer openen.
    - Per opdracht één antwoord; juist geeft een cijfer met een symbool. Na 2 foute pogingen verschijnt een hint.
    - Het slot vraagt de cijfers in de volgorde van de symbolen op het slot (niet de volgorde van de opdrachten).
@@ -31,12 +32,12 @@ function kamerPaneel(sec){
     /* elke opdracht en het slot tellen als vraag, ook als de kamer nog dicht is (catalogus en dashboard) */
     D.op.forEach((_, i)=>CLvraag(`${sec.id}_${i}`)); CLvraag(`${sec.id}_slot`);
     if(ki > st.open && !isLeerkracht()){
-      pane.append(el('div', 'card kaart kamer-dicht', `<div class="kd-slot">${icon('slot')}</div><h3>Deze attractie zit nog op slot</h3><p>Open eerst <b>${KAMERS[volgorde[st.open]].naam.toLowerCase()}</b>.</p>`));
+      pane.append(el('div', 'card kaart kamer-dicht', `<div class="kd-slot">${icon('slot')}</div><h3>${ESCAPE.dicht}</h3><p>Open eerst <b>${KAMERS[volgorde[st.open]].naam.toLowerCase()}</b>.</p>`));
       pane.append(knop('btn', 'Ga naar ' + KAMERS[volgorde[st.open]].naam.toLowerCase() + ' →', ()=>show(SECS.find(s=>s.kamer === volgorde[st.open]).id, true)));
       return;
     }
     if(!st.start){ st.start = Date.now(); bewaar(ESC_KEY, st); }
-    pane.append(el('div', 'kamer-verhaal', `<div class="kv-nr">Kamer ${ki + 1} van ${volgorde.length} · ${D.K0.module}</div><p>${D.K0.verhaal}</p>`));
+    pane.append(el('div', 'kamer-verhaal', `${ESCAPE.beeld ? `<div class="kv-beeld">${ESCAPE.beeld}</div>` : ''}<div><div class="kv-nr">Kamer ${ki + 1} van ${volgorde.length} · ${D.K0.module}</div><p>${D.K0.verhaal}</p></div>`));
     const raster = el('div', 'kamer-raster'); pane.append(raster);
     D.op.forEach((o, i)=>{
       const id = `${sec.id}_${i}`;
@@ -97,9 +98,9 @@ function eindePaneel(){
   const pane = el('div', 'kamer');
   function teken(){
     pane.innerHTML = ''; const st = escStaat(), n = SECS.filter(s=>s.soort === 'kamer').length;
-    if(st.open < n){ pane.append(el('div', 'card kaart kamer-dicht', `<div class="kd-slot">${icon('slot')}</div><h3>De uitgang is nog dicht</h3><p>Je hebt ${st.open} van de ${n} sloten geopend.</p>`)); return; }
+    if(st.open < n){ pane.append(el('div', 'card kaart kamer-dicht', `<div class="kd-slot">${icon('slot')}</div><h3>${ESCAPE.uitgangDicht || 'De uitgang is nog dicht'}</h3><p>Je hebt ${st.open} van de ${n} sloten geopend.</p>`)); return; }
     const min = st.start && st.einde ? Math.max(1, Math.round((st.einde - st.start) / 60000)) : null;
-    pane.append(el('div', 'card kaart oorkonde', `<div class="ok-ster">${icon('ster')}</div><h3>Proficiat! Alle sleutels zijn terug.</h3><p>Directeur Smits is heel blij. Jij mag als eerste in de nieuwe achtbaan!</p>${min ? `<p>Je deed er ongeveer <b>${min} minuten</b> over.</p>` : ''}`));
+    pane.append(el('div', 'card kaart oorkonde', `<div class="ok-ster">${icon('ster')}</div><h3>${ESCAPE.eindeTitel}</h3><p>${ESCAPE.eindeTekst}</p>${min ? `<p>Je deed er ongeveer <b>${min} minuten</b> over.</p>` : ''}`));
     pane.append(knop('btn ghost', '↻ Opnieuw spelen met nieuwe opdrachten', ()=>{ wis(ESC_KEY); document.dispatchEvent(new Event('esc-vernieuw')); show(SECS[0].id, true); }));
   }
   document.addEventListener('esc-vernieuw', teken);
@@ -108,4 +109,4 @@ function eindePaneel(){
 }
 
 /* testhaak (enkel voor de testscripts) */
-window.__esc = { KAMERS, RNG, vraagJuist, kamerData, escStaat };
+window.__esc = { get KAMERS(){ return KAMERS; }, RNG, vraagJuist, kamerData, escStaat };   /* getter: KAMERS staat pas verderop in het modulebestand */
