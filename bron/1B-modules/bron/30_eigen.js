@@ -178,3 +178,10 @@ function autoSvg(a, nr){
   s += tekst(84, 84, 'auto ' + nr, { s:13 });
   return svg(172, 92, s, { label:`auto ${nr}: ${a.kleur}${a.open ? ', open dak' : ''}${a.elek ? ', elektrisch' : ''}`, b:150 });
 }
+
+/* ---------- een hoopje geld (biljetten en munten) om te tellen ---------- */
+function geldHoop(R, o = {}){
+  const b = R.kies([500, 1000, 2000, 5000], R.int(o.bmin == null ? 1 : o.bmin, o.bmax || 2));
+  const m = rij(R.int(o.mmin || 4, o.mmax || 7), ()=>R.pick([200, 200, 100, 100, 50, 50, 20, 20, 10, 5, 2, 1]));
+  return b.concat(m);
+}

@@ -952,6 +952,17 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Getest: `node test/modules1b.js` (ook een staafdiagram maken door te tikken en te slepen), elke kaart 400 keer. Geen wijziging aan firestore.rules.
 - Na het samenvoegen: module 5 openzetten in het dashboard voor groep 1B.
 
+### 1B Module 6 · escape room "De sleutels van Pretpark Zonnedal" (28 november 2026, Tom Van Daele, branch tom/1b-module-6, bouwt verder op tom/1b-module-5)
+
+- Site-id **1b-m6**, prefix **1b_m6_escape_v1_**, map **1B/modules/module-6-escaperoom/**, zesde tegel op 1B/modules/ ("Escape room: herhaal module 1 tot 5").
+- Vervangt de codekraker **Code Max 1** uit het werkboek (module 6): dezelfde leerstof (module 1 tot 5), in een verhaal. Keuzes van Tom (aanvinkbare pagina, 28 november 2026): schoolreis naar het pretpark, per kamer 3 à 4 opdrachten met een cijferslot, hint na 2 foute pogingen, nieuwe getallen bij elke nieuwe poging, geen klok (de tijd staat pas op het einde), alleen spelen met bewaarde voortgang, telt mee in het dashboard.
+- **Verhaal**: directeur Smits van Pretpark Zonnedal (verzonnen) is zijn sleutels kwijt. Vijf kamers (onderdelen): **kassa** (getallen en geld), **snoep** (rekenen), **achtbaan** (lengte, met de versleepbare meetlat), **glijbaan** (inhoud), **scorebord** (grafieken), daarna **uitgang** (oorkonde met de tijd, opnieuw spelen met nieuwe opdrachten).
+- **Werking** (m6/70_escape.js, opbouw kent nu `soort:'kamer'` en `soort:'einde'`): de kamers gaan na elkaar open (een leerkracht kan elke kamer openen). Elke opdracht heeft één getal als antwoord; juist geeft een **cijfer met een symbool** (★ ♥ ☀ ☾) en de zin welk cijfer het is (bv. het cijfer van de tientallen). Het slot toont de symbolen in een andere volgorde: de leerling zet de cijfers in die volgorde. Bewaard onder de sleutel `esc` (zaadgetal, open kamers, antwoorden, starttijd en eindtijd).
+- **Dashboard**: vraag-id's `<kamer>_<nr>` (4 per kamer) en `<kamer>_slot`; ook een dichte kamer telt haar vragen. Catalogus: 1b-m6 6 onderdelen, 25 vragen.
+- Geen proeftoets en geen quiz in deze module (TOETS = null). Doe-opdrachten uit het werkboek vallen weg.
+- Getest: `node test/modules1b.js` (kamer op slot, hint na twee fouten, cijfers en symbolen, foute en juiste code, volgende kamer open, voortgang), `node bron/1B-modules/hulp/escape.js` (elke opdracht 400 keer). Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 6 openzetten in het dashboard voor groep 1B.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek

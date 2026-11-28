@@ -1608,6 +1608,53 @@ export const SITES = [
   ]
  },
  {
+  "id": "1b-m6",
+  "titel": "Module 6 · Escape room",
+  "kort": "Module 6",
+  "jaar": "1B",
+  "rubriek": "modules",
+  "pad": "1B/modules/module-6-escaperoom/",
+  "prefix": "1b_m6_escape_v1_",
+  "onderdelen": [
+   {
+    "id": "kassa",
+    "naam": "De kassa",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "snoep",
+    "naam": "De snoepkraam",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "achtbaan",
+    "naam": "De achtbaan",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "glijbaan",
+    "naam": "De waterglijbaan",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "scorebord",
+    "naam": "Het scorebord",
+    "toets": false,
+    "vragen": 5
+   },
+   {
+    "id": "uitgang",
+    "naam": "De uitgang",
+    "toets": false,
+    "vragen": 0
+   }
+  ]
+ },
+ {
   "id": "2b-m1",
   "titel": "Module 1 · Rekenen",
   "kort": "Module 1",

@@ -899,6 +899,13 @@ function autoSvg(a, nr){
   s += tekst(84, 84, 'auto ' + nr, { s:13 });
   return svg(172, 92, s, { label:`auto ${nr}: ${a.kleur}${a.open ? ', open dak' : ''}${a.elek ? ', elektrisch' : ''}`, b:150 });
 }
+
+/* ---------- een hoopje geld (biljetten en munten) om te tellen ---------- */
+function geldHoop(R, o = {}){
+  const b = R.kies([500, 1000, 2000, 5000], R.int(o.bmin == null ? 1 : o.bmin, o.bmax || 2));
+  const m = rij(R.int(o.mmin || 4, o.mmax || 7), ()=>R.pick([200, 200, 100, 100, 50, 50, 20, 20, 10, 5, 2, 1]));
+  return b.concat(m);
+}
 /* ============================================================
    DE TRAP (lengte, massa, inhoud, vlakte) en herleidkaarten, overgenomen uit de 2B-modules (module 2).
    Hint: de trap; Meer uitleg: de tabel (zoals in het werkboek).
@@ -1381,6 +1388,8 @@ const ICONS = {
   maal:'<path d="M6 6l12 12M18 6L6 18"/>',
   meet:'<rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v4M10 8v3M14 8v4M18 8v3"/>',
   trap:'<path d="M3 4h5v5h5v5h5v5h3"/>',
+  slot:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  ster:'<path d="M12 3l2.6 5.6 6 .7-4.5 4 1.3 6L12 16.4 6.6 19.3l1.3-6-4.5-4 6-.7z"/>',
   as:'<path d="M2 12h20M5 9v6M12 9v6M19 9v6"/>',
   rangschik:'<path d="M4 18h3V14H4zM10.5 18h3V9h-3zM17 18h3V4h-3z"/>',
   geld:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9v.01M18 15v.01"/>',
@@ -1440,6 +1449,8 @@ SECS.forEach((sec, si)=>{
     if(s.dataset.gebouwd) return; s.dataset.gebouwd = '1';
     if(sec.soort === 'toets') s.append(toetsPaneel(TOETS));
     else if(sec.soort === 'quiz') s.append(quizPaneel(QUIZ));
+    else if(sec.soort === 'kamer') s.append(kamerPaneel(sec));
+    else if(sec.soort === 'einde') s.append(eindePaneel());
     else if(sec.verd && sec.verd.length) tabs(sec, s, [['oef', 'Basis en oefenen', p=>lijstVan(p, sec.kaarten)], ['verd', 'Verdieping', p=>{ p.append(el('p', 'verd-intro', 'Verdieping is moeilijker en heeft geen hints.')); lijstVan(p, sec.verd); }]]);
     else { const p = el('div', 'kaarten'); lijstVan(p, sec.kaarten); s.append(p); }
   };

@@ -295,3 +295,28 @@ body.ibn-open{ overflow:hidden; }
 .staaf-maken svg{width:100%;max-width:460px;height:auto;touch-action:none}
 .staaf-maken .sm-zone{cursor:ns-resize}
 @media(max-width:760px){.naamlijst{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---------- escape room (1B module 6) ---------- */
+.kamer-verhaal{background:linear-gradient(135deg,#fff4dc,#e6f7f7);border:2px solid var(--orange);border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.kamer-verhaal p{margin:4px 0 0;font-size:17px}
+.kv-nr{font-weight:800;color:var(--accent-dark);font-size:14px}
+.kamer-raster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.op-kaart{margin:0}
+.op-kaart.klaar{border-color:var(--ok)}
+.op-kop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.op-sym,.op-cijfer{font-weight:800;color:var(--sk);font-size:20px}
+.op-cijfer{background:var(--card);border:2px solid var(--sk);border-radius:999px;padding:0 10px;font-size:18px}
+.op-cijfer .sym{font-size:20px}
+.op-fig{margin-bottom:6px;max-width:100%;overflow:hidden}
+.op-fig svg{max-width:100%;height:auto}
+.op-rij{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.op-hint{margin-top:8px}
+.slot-kaart{margin-top:14px;border-width:3px}
+.slot-kaart.open{border-color:var(--ok)}
+.slot-sym{display:flex;gap:14px;font-size:34px;font-weight:800;margin:6px 0}
+.slot-sym span{color:var(--sk);display:inline-flex;width:54px;height:54px;align-items:center;justify-content:center;border:3px solid var(--sk);border-radius:12px;background:var(--card)}
+.code-inp{font-size:24px!important;letter-spacing:.3em;width:6.5em!important;text-align:center}
+.slot-open{font-size:18px;margin:6px 0 10px}
+.kamer-dicht,.oorkonde{text-align:center;padding:24px}
+.kd-slot .ic,.ok-ster .ic{width:56px;height:56px;color:var(--orange)}
+.oorkonde{border-color:var(--orange);background:linear-gradient(135deg,#fff4dc,#ffffff)}
+@media(max-width:900px){.kamer-raster{grid-template-columns:1fr}}
