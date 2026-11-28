@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tafeltrainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+<link rel="stylesheet" href="../gedeeld/stijl.css">
+<link rel="stylesheet" href="tafels.css">
+<link rel="icon" href="../gedeeld/img/beeldmerk.png">
+</head>
+<!-- Tafeltrainer voor de hele eerste graad: altijd open (data-altijd), voortgang bewaard onder site tafels. Zie inhoud.js. -->
+<body data-site="tafels" data-prefix="tafels_v1_" data-inhoud="inhoud.js" data-altijd="1">
+<header class="top">
+  <p class="eyebrow">Wiskunde · eerste graad · hulpmiddel</p>
+  <h1>Tafel<em>trainer</em></h1>
+  <p class="tagline">Maal- en deeltafels door elkaar. Verdien badges en bouw je eigen superheld!</p>
+</header>
+<div class="shell">
+  <nav class="side" aria-label="Oefenvormen"><ol id="nav"></ol></nav>
+  <main id="main">
+    <div class="info-box">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+      <div>Typ je antwoord met de knoppen op het scherm of met het toetsenbord. Per tafel verdien je <b>brons</b> (10 juist), <b>zilver</b> (20 na elkaar juist) en <b>goud</b> (20 na elkaar juist, elk binnen 4 seconden). Je voortgang wordt bewaard bij je schoolaccount.</div>
+    </div>
+    <div id="app"></div>
+  </main>
+</div>
+<script src="../gedeeld/kop.js"></script>
+<script type="module" src="../gedeeld/aanmelden.js"></script>
+</body></html>

@@ -10,15 +10,16 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c=>({'&':'&amp;',
 const root = $('#dash'); root.classList.add('dash');
 const ST = { me:null, rol:null, view:'groepen', groepen:[], leerkrachten:[], leerlingen:null, sel:null, sub:'aanuit', site:null, alle:false, bsub:'beheren', fouten:null, filter:'open', open:new Set(), zgJaar:'', ookDicht:false, uitgeklapt:new Set(), rubDicht:new Set(), rubOpen:new Set() };
 const jaarcode = g => `${g.jaar}${g.stroom}`;
-const sitesVoor = g => SITES.filter(s=>s.jaar === jaarcode(g));
+/* jaar "*": een site voor de hele eerste graad (de tafeltrainer); altijd: staat altijd open, niet in Openzetten */
+const sitesVoor = g => SITES.filter(s=>s.jaar === jaarcode(g) || s.jaar === '*');
 /* rubrieken in vaste volgorde; een site zonder (gekende) rubriek komt achteraan bij Andere */
-const RUBRIEKEN = [['modules', 'Modules'], ['rekenvaardigheden', 'Rekenvaardigheden'], ['vrij-oefenen', 'Bewerkingen vrij oefenen'], ['basisgeletterdheid', 'Basisgeletterdheid'], ['heuristieken', 'Heuristieken'], ['wiskundige-problemen', 'Wiskundige problemen'], ['proefexamens', 'Proefexamens']];
+const RUBRIEKEN = [['modules', 'Modules'], ['rekenvaardigheden', 'Rekenvaardigheden'], ['vrij-oefenen', 'Bewerkingen vrij oefenen'], ['basisgeletterdheid', 'Basisgeletterdheid'], ['heuristieken', 'Heuristieken'], ['wiskundige-problemen', 'Wiskundige problemen'], ['proefexamens', 'Proefexamens'], ['hulpmiddelen', 'Hulpmiddelen']];
 function perRubriek(sites){
   const groepen = RUBRIEKEN.map(([id, naam])=>({ id, naam, sites:sites.filter(s=>s.rubriek === id) }));
   const rest = sites.filter(s=>!RUBRIEKEN.some(([id])=>id === s.rubriek)); if(rest.length) groepen.push({ id:'andere', naam:'Andere', sites:rest });
   return groepen.filter(r=>r.sites.length);
 }
-const staatOpen = (g, s) => !!(g.aan && g.aan[s.id] && g.aan[s.id].on);
+const staatOpen = (g, s) => !!(s.altijd || (g.aan && g.aan[s.id] && g.aan[s.id].on));
 const naamVan = e => { const l = ST.leerlingen && ST.leerlingen.get(e); return l ? `${l.familienaam} ${l.voornaam}` : e; };
 const lkNaam = e => { const l = ST.leerkrachten.find(x=>x.id === e); return l ? l.naam : e; };
 const groepId = naam => naam.trim().replace(/[\/\s]+/g, '-');
@@ -136,7 +137,7 @@ async function haalVoortgang(site, emails){
 }
 function verwerk(site, d){
   const per = {}; site.onderdelen.forEach(o=>per[o.id] = { juist:0, fout:0, tijd:0 });
-  if(!d) return { per, totaal:0, toets:{}, niv:{}, dg:{}, vrij:{} };
+  if(!d) return { per, totaal:0, toets:{}, niv:{}, dg:{}, vrij:{}, tf:site.tafels ? tafelStaat(null) : null };
   let res = {}, toets = {};
   try{ res = JSON.parse((d.data || {})._res || '{}'); }catch(e){}
   try{ toets = JSON.parse((d.data || {})._toets || '{}'); }catch(e){}
@@ -149,7 +150,51 @@ function verwerk(site, d){
   Object.entries(res).forEach(([id, ok])=>{ const o = sectieVan(site, id); if(o) per[o.id][ok ? 'juist' : 'fout']++; });
   let totaal = 0; Object.entries(d.tijd || {}).forEach(([k, s])=>{ totaal += s; if(per[k]) per[k].tijd = s; });
   const tScore = {}; Object.entries(toets).forEach(([key, t])=>{ const o = site.onderdelen.find(x=>key.startsWith(x.id + '_')); if(o) tScore[o.id] = t; });
-  return { per, totaal, toets:tScore, niv, dg, vrij:site.vrij ? vrijScores(d) : {}, bijgewerkt:d.bijgewerkt };
+  return { per, totaal, toets:tScore, niv, dg, vrij:site.vrij ? vrijScores(d) : {}, tf:site.tafels ? tafelStaat(d) : null, bijgewerkt:d.bijgewerkt };
+}
+/* Tafeltrainer (tafeltrainer/inhoud.js): data.staat = { t:{ "7":{ j, f, r, g, b, br } }, m:{ "7x8":[fout, juist] }, dag:{ reeks, tel, beste }, sprint:{ b }, rooster:{ b } }
+   b = badge per tafel (1 brons, 2 zilver, 3 goud). Moeilijke tafels: de tafels met het grootste deel fout (minstens 5 antwoorden). */
+const TAFELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+function tafelStaat(d){
+  let o = {}; try{ o = JSON.parse(((d || {}).data || {}).staat || '{}') || {}; }catch(e){}
+  const t = {}; TAFELS.forEach(n=>t[n] = Object.assign({ j:0, f:0, r:0, g:0, b:0, br:0 }, (o.t || {})[n] || {}));
+  const tel = b => TAFELS.filter(n=>t[n].b === b).length;
+  const dag = o.dag || {}, gist = new Date(Date.now() - 864e5), dstr = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  const vlam = dag.tel === dstr(new Date()) || dag.tel === dstr(gist) ? dag.reeks || 0 : 0;
+  const moeilijk = TAFELS.filter(n=>t[n].j + t[n].f >= 5 && t[n].f / (t[n].j + t[n].f) >= .15).sort((a, b)=>t[b].f / (t[b].j + t[b].f) - t[a].f / (t[a].j + t[a].f)).slice(0, 3);
+  const sommen = Object.entries(o.m || {}).filter(([, m])=>m[0] >= 2 && m[0] >= m[1] / 2).sort((a, b)=>(b[1][0] - b[1][1] / 2) - (a[1][0] - a[1][1] / 2)).slice(0, 5).map(([k])=>k.replace('x', ' × '));
+  let juist = 0, fout = 0; TAFELS.forEach(n=>{ juist += t[n].j; fout += t[n].f; });
+  return { t, brons:tel(1), zilver:tel(2), goud:tel(3), punten:TAFELS.reduce((a, n)=>a + t[n].b, 0), vlam, beste:dag.beste || 0, sprint:(o.sprint || {}).b || 0, rooster:(o.rooster || {}).b || null, moeilijk, sommen, juist, fout, gestart:juist + fout > 0 };
+}
+const MED = ['·', 'B', 'Z', 'G'], MEDNAAM = ['nog geen badge', 'brons', 'zilver', 'goud'];
+const badgeTekst = tf => tf.gestart ? `${tf.goud ? `<b class="med g">${tf.goud}</b>` : ''}${tf.zilver ? `<b class="med z">${tf.zilver}</b>` : ''}${tf.brons ? `<b class="med b">${tf.brons}</b>` : ''}${tf.punten ? '' : 'bezig'}` : '·';
+const badgeKlasse = tf => !tf.gestart ? 's0' : tf.punten >= 24 ? 's4' : tf.punten >= 12 ? 's3' : tf.punten >= 3 ? 's2' : 's1';
+/* tabel van de tafeltrainer: per leerling de badges per tafel, moeilijke tafels, vlammetje, sprint en oefentijd */
+function tafelsTabel(pane, g, data){
+  const wrap = el('div', 'tbl-wrap'); const t = el('table', 'dt tafels-dt');
+  t.innerHTML = `<thead><tr><th>Leerling</th><th>Oefentijd</th><th>Badges</th>${TAFELS.map(n=>`<th class="c">×${n}</th>`).join('')}<th>Moeilijke tafels</th><th class="c" title="dagen op rij met minstens 20 juist">Vlammetje</th><th class="c">Sprint</th></tr></thead>`;
+  const tb = el('tbody');
+  [...g.leerlingen].sort((a, b)=>naamVan(a).localeCompare(naamVan(b), 'nl')).forEach(e=>{
+    const v = verwerk(ST.site, data.get(e)), tf = v.tf;
+    const tr = el('tr'); const nb = el('button', 'naam-btn', esc(naamVan(e))); nb.type = 'button'; nb.onclick = ()=>tafelsDetail(pane, ST.site, e, v);
+    const td0 = el('td'); td0.append(nb); tr.append(td0, el('td', '', minuten(v.totaal)), el('td', 'sc ' + badgeKlasse(tf), badgeTekst(tf)));
+    TAFELS.forEach(n=>{ const x = tf.t[n], s_ = x.b ? 's' + (x.b + 1) : x.j + x.f ? 's1' : 's0'; const td = el('td', 'sc c ' + s_, x.j + x.f ? MED[x.b] : '·'); td.title = `tafel van ${n}: ${MEDNAAM[x.b]} · ${x.j} juist, ${x.f} fout · beste reeks ${x.br}`; tr.append(td); });
+    tr.append(el('td', '', tf.moeilijk.length ? tf.moeilijk.map(n=>'×' + n).join(', ') : '<span class="mini">–</span>'), el('td', 'c', tf.vlam ? `${tf.vlam}` : '–'), el('td', 'c', tf.sprint || '–'));
+    tb.append(tr);
+  });
+  t.append(tb); wrap.append(t); pane.append(wrap);
+  pane.append(el('div', 'legend-s', '<b>Tafeltrainer</b> (altijd open voor alle leerlingen) · per tafel: <b>B</b> brons (10 juist), <b>Z</b> zilver (20 na elkaar juist), <b>G</b> goud (20 na elkaar juist, elk binnen 4 s) · <b>Moeilijke tafels:</b> de tafels met het grootste deel fout · <b>Vlammetje:</b> dagen op rij met minstens 20 juist · <b>Sprint:</b> record juist in 1 minuut · klik op een naam voor de moeilijkste sommen'));
+}
+function tafelsDetail(pane, site, e, v){
+  const old = pane.querySelector('.detail'); if(old) old.remove(); const tf = v.tf;
+  const d = el('div', 'detail', `<h3>${esc(naamVan(e))} · ${esc(site.kort)}</h3><p class="mini">${esc(e)} · oefentijd ${minuten(v.totaal)}${v.bijgewerkt && v.bijgewerkt.toDate ? ' · laatst actief ' + v.bijgewerkt.toDate().toLocaleString('nl-BE') : ''}</p>
+    <p>${tf.goud} goud, ${tf.zilver} zilver, ${tf.brons} brons${tf.goud === TAFELS.length ? ' · <b>Tafelheld</b>' : ''} · ${tf.juist} juist, ${tf.fout} fout · vlammetje ${tf.vlam} (beste ${tf.beste}) · sprint-record ${tf.sprint} · snelste rooster ${tf.rooster ? tf.rooster + ' s' : '–'}</p>
+    ${tf.sommen.length ? `<p><b>Moeilijkste sommen:</b> ${tf.sommen.map(esc).join(', ')} <span class="mini">(a × b: a keer de tafel van b, ook als deling)</span></p>` : ''}`);
+  const t = el('table', 'dt'); t.innerHTML = '<thead><tr><th>Tafel</th><th>Badge</th><th>Juist</th><th>Fout</th><th>Beste reeks</th></tr></thead>';
+  const tb = el('tbody'); TAFELS.forEach(n=>{ const x = tf.t[n]; tb.append(el('tr', '', `<td>tafel van ${n}</td><td>${MEDNAAM[x.b]}</td><td class="c">${x.j}</td><td class="c">${x.f}</td><td class="c">${x.br}</td>`)); });
+  t.append(tb); const w = el('div', 'tbl-wrap'); w.append(t); d.append(w);
+  const sl = el('button', 'btn ghost klein', 'Sluiten'); sl.type = 'button'; sl.onclick = ()=>d.remove(); { const _r = el('div', 'rij'); _r.append(sl); d.append(_r); }
+  pane.prepend(d); d.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 /* Vrij oefenen (gedeeld/vrij-oefenen.js): data.scores = { "hoofdstuk|getallen|bewerking": { n, l, b, d } } → per hoofdstuk
    het aantal reeksen, de laatste score (van de meest recente reeks) en de beste score, plus de keuzes zelf */
@@ -192,6 +237,7 @@ async function paneVoortgang(pane, g){
   const site = ST.site; let data;
   try{ data = await haalVoortgang(site, g.leerlingen); }catch(e){ console.error(e); wacht.className = 'errmsg'; wacht.textContent = 'Ophalen lukte niet.'; return; }
   wacht.remove();
+  if(site.tafels) return tafelsTabel(pane, g, data);
   const ond = site.onderdelen;
   const wrap = el('div', 'tbl-wrap'); const t = el('table', 'dt');
   t.innerHTML = `<thead><tr><th>Leerling</th><th>Werktijd</th>${ond.map(o=>`<th class="rot"><a class="th-link" href="${moduleUrl(site, o.id)}" target="_blank" rel="noopener" title="${esc(o.naam)} bekijken">${esc(o.naam)}</a></th>`).join('')}</tr></thead>`;
@@ -252,6 +298,7 @@ async function overzicht(pane, g, sites){
     volg.forEach(s=>{
       const v = verwerk(s, data[sites.indexOf(s)].get(e)); totaal += v.totaal; const z = samenvatting(s, v);
       let txt = '·', cls = 's0';
+      if(s.tafels){ const td = el('td', 'sc ' + badgeKlasse(v.tf), badgeTekst(v.tf) + (v.totaal ? `<small>${minuten(v.totaal)}</small>` : '')); td.title = `${s.titel}: ${v.tf.goud} goud, ${v.tf.zilver} zilver, ${v.tf.brons} brons, ${minuten(v.totaal)}`; cellen.push(td); return; }
       if(z.juist || z.toets != null){ txt = z.vragen ? `${Math.round(z.r * 100)} %` : `${Math.round(z.toets * 100)} %`; const r_ = z.vragen ? z.r : z.toets; cls = r_ >= .8 ? 's4' : r_ >= .5 ? 's3' : r_ >= .2 ? 's2' : 's1'; }
       const td = el('td', 'sc ' + cls, txt + (v.totaal ? `<small>${minuten(v.totaal)}</small>` : ''));
       td.title = z.vrij ? `${s.titel}: gemiddelde van de laatste reeks per hoofdstuk${z.toets != null ? ` ${Math.round(z.toets * 100)} %` : ': nog geen reeks'}, ${minuten(v.totaal)}`
@@ -367,7 +414,7 @@ async function paneLeerlingen(pane, g){
 /* ---------- openzetten ---------- */
 function paneAanUit(pane, g){
   const card = el('div', 'dash-card', `<h3>Wat staat open voor ${esc(g.naam)}?</h3><p class="mini">Een module die uit staat, zien de leerlingen niet. Staat een module open, dan kan je per onderdeel kiezen of het zichtbaar is, en of de leerlingen de knop met het rekentoestel krijgen. Wijzigingen worden meteen bewaard.</p>`);
-  const sites = sitesVoor(g);
+  const sites = sitesVoor(g).filter(s=>!s.altijd);
   if(!sites.length) card.append(el('p', 'mini', `Er zijn nog geen sites voor ${jaarcode(g)}.`));
   /* per rubriek een inklapbaar blok; per site staan de onderdelen ingeklapt achter een samenvatting */
   const rubBlok = {};
@@ -443,7 +490,7 @@ function viewFout(body){
   const card = el('div', 'dash-card', `<h3>Fout melden</h3><p class="mini">Zag je een fout in een module? Omschrijf waar ze staat, wat er fout is en wat het zou moeten zijn. De beheerder krijgt je melding en past de module aan.</p>`);
   const vk = ST.voorkeur || {}; ST.voorkeur = null;
   const per = {}; SITES.forEach(s=>{ (per[s.jaar] = per[s.jaar] || []).push(s); });
-  const sm = el('select', '', '<option value="">Kies een module</option>' + Object.keys(per).sort().map(j=>`<optgroup label="${esc(j)}">${per[j].map(s=>`<option value="${esc(s.id)}" ${vk.site === s.id ? 'selected' : ''}>${esc(s.titel)}</option>`).join('')}</optgroup>`).join('') + `<option value="ander" ${vk.site === 'ander' ? 'selected' : ''}>Andere pagina (startpagina, dashboard, rekentoestel …)</option>`);
+  const sm = el('select', '', '<option value="">Kies een module</option>' + Object.keys(per).sort().map(j=>`<optgroup label="${esc(j === '*' ? 'Eerste graad' : j)}">${per[j].map(s=>`<option value="${esc(s.id)}" ${vk.site === s.id ? 'selected' : ''}>${esc(s.titel)}</option>`).join('')}</optgroup>`).join('') + `<option value="ander" ${vk.site === 'ander' ? 'selected' : ''}>Andere pagina (startpagina, dashboard, rekentoestel …)</option>`);
   const so = el('select'); sm.id = 'f-site'; so.id = 'f-ond';
   const vulOnd = ()=>{ const s = siteVan(sm.value); so.innerHTML = '<option value="">Heel de module of weet ik niet</option>' + (s ? s.onderdelen.map(o=>`<option value="${esc(o.id)}" ${vk.ond === o.id ? 'selected' : ''}>${esc(o.naam)}</option>`).join('') : ''); so.disabled = !s; };
   sm.onchange = ()=>{ vk.ond = null; vulOnd(); }; vulOnd();
@@ -734,7 +781,7 @@ async function zonderGroepKaart(body){
 /* één site in één keer aan of uit zetten voor alle groepen van een jaar; de keuze per onderdeel en de rekentoestelknop blijven per groep bewaard */
 function allesOpenKaart(body){
   const card = el('div', 'dash-card', `<h3>Site openzetten voor alle groepen van een jaar</h3><p class="mini">Zet een site in één keer aan of uit voor elke groep van het gekozen jaar. Welke onderdelen per groep verborgen zijn en of de rekentoestelknop zichtbaar is, blijft zoals het per groep ingesteld is. Leerkrachten kunnen het daarna per groep nog aanpassen bij Openzetten.</p>`);
-  const jaren = [...new Set(SITES.map(s=>s.jaar))].sort();
+  const jaren = [...new Set(SITES.filter(s=>!s.altijd).map(s=>s.jaar))].sort();
   if(!jaren.length){ card.append(el('p', 'mini', 'Er zijn nog geen sites.')); body.append(card); return; }
   if(!jaren.includes(ST.aoJaar)) ST.aoJaar = jaren[0];
   const r = el('div', 'rij');
@@ -750,7 +797,7 @@ function allesOpenKaart(body){
     info.innerHTML = gs.length ? `<b>${esc(s.titel)}</b> staat nu open in ${open.length} van de ${gs.length} groepen van ${esc(js.value)}${open.length && open.length < gs.length ? ` (${open.map(g=>esc(g.naam)).join(', ')})` : ''}.` : `Er zijn nog geen groepen voor ${esc(js.value)}.`;
     aan.disabled = !gs.length || open.length === gs.length; uit.disabled = !open.length; };
   const vulSites = ()=>{ ss.innerHTML = ''; ST.aoJaar = js.value;
-    perRubriek(SITES.filter(s=>s.jaar === js.value)).forEach(rb=>{ const og = el('optgroup'); og.label = rb.naam;
+    perRubriek(SITES.filter(s=>s.jaar === js.value && !s.altijd)).forEach(rb=>{ const og = el('optgroup'); og.label = rb.naam;
       rb.sites.forEach(s=>{ const o = el('option', '', esc(s.titel)); o.value = s.id; o.selected = s.id === ST.aoSite; og.append(o); }); ss.append(og); });
     toon(); };
   js.onchange = vulSites; ss.onchange = ()=>{ ST.aoSite = ss.value; toon(); };

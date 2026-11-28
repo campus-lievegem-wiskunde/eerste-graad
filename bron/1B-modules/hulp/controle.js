@@ -7,7 +7,7 @@ const { chromium } = require(require.resolve('playwright', { paths:[require('pat
   await ctx.route(/fonts\.googleapis/, r=>r.fulfill({ contentType:'text/css', body:'' }));
   await ctx.route(/\/_prev\.html/, r=>r.fulfill({ contentType:'text/html', body:`<!DOCTYPE html><html><head><meta charset="utf-8"></head><body data-prefix="ctl_"><div id="nav"></div><div id="app"></div><div id="pager"></div><script src="inhoud.js"></script></body></html>` }));
   const p = await ctx.newPage(); const fouten = []; p.on('pageerror', e=>fouten.push(e.message));
-  await p.goto(`http://localhost:8765/1B/modules/${map}/_prev.html`); await p.waitForTimeout(300);
+  await p.goto(`http://localhost:8765/${process.env.JAAR || '1B'}/modules/${map}/_prev.html`); await p.waitForTimeout(300);
   const res = await p.evaluate(N=>{
     const { KAARTEN, maakKaart, vraagJuist } = window.__m1b; const uit = [];
     const voorbeeld = v=>{ if(v.soort === 'keuze' || v.soort === 'multi') return v.a; if(v.soort === 'eigen' || v.voorbeeld != null) return v.voorbeeld; let a = Array.isArray(v.a) ? v.a[0] : v.a; if(a && typeof a === 'object' && a.min != null) a = (a.min + a.max) / 2 - ((a.min + a.max) / 2) % (a.veelvoud || 1); return typeof a === 'number' ? String(a).replace('.', ',') : a; };

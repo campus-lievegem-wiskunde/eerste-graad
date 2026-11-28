@@ -952,6 +952,49 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Getest: `node test/modules1b.js` (ook een staafdiagram maken door te tikken en te slepen), elke kaart 400 keer. Geen wijziging aan firestore.rules.
 - Na het samenvoegen: module 5 openzetten in het dashboard voor groep 1B.
 
+### 1B Module 6 · escape room "De sleutels van Pretpark Zonnedal" (28 november 2026, Tom Van Daele, branch tom/1b-module-6, bouwt verder op tom/1b-module-5)
+
+- Site-id **1b-m6**, prefix **1b_m6_escape_v1_**, map **1B/modules/module-6-escaperoom/**, zesde tegel op 1B/modules/ ("Escape room: herhaal module 1 tot 5").
+- Vervangt de codekraker **Code Max 1** uit het werkboek (module 6): dezelfde leerstof (module 1 tot 5), in een verhaal. Keuzes van Tom (aanvinkbare pagina, 28 november 2026): schoolreis naar het pretpark, per kamer 3 à 4 opdrachten met een cijferslot, hint na 2 foute pogingen, nieuwe getallen bij elke nieuwe poging, geen klok (de tijd staat pas op het einde), alleen spelen met bewaarde voortgang, telt mee in het dashboard.
+- **Verhaal**: directeur Smits van Pretpark Zonnedal (verzonnen) is zijn sleutels kwijt. Vijf kamers (onderdelen): **kassa** (getallen en geld), **snoep** (rekenen), **achtbaan** (lengte, met de versleepbare meetlat), **glijbaan** (inhoud), **scorebord** (grafieken), daarna **uitgang** (oorkonde met de tijd, opnieuw spelen met nieuwe opdrachten).
+- **Werking** (m6/70_escape.js, opbouw kent nu `soort:'kamer'` en `soort:'einde'`): de kamers gaan na elkaar open (een leerkracht kan elke kamer openen). Elke opdracht heeft één getal als antwoord; juist geeft een **cijfer met een symbool** (★ ♥ ☀ ☾) en de zin welk cijfer het is (bv. het cijfer van de tientallen). Het slot toont de symbolen in een andere volgorde: de leerling zet de cijfers in die volgorde. Bewaard onder de sleutel `esc` (zaadgetal, open kamers, antwoorden, starttijd en eindtijd).
+- **Dashboard**: vraag-id's `<kamer>_<nr>` (4 per kamer) en `<kamer>_slot`; ook een dichte kamer telt haar vragen. Catalogus: 1b-m6 6 onderdelen, 25 vragen.
+- Geen proeftoets en geen quiz in deze module (TOETS = null). Doe-opdrachten uit het werkboek vallen weg.
+- Getest: `node test/modules1b.js` (kamer op slot, hint na twee fouten, cijfers en symbolen, foute en juiste code, volgende kamer open, voortgang), `node bron/1B-modules/hulp/escape.js` (elke opdracht 400 keer). Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 6 openzetten in het dashboard voor groep 1B.
+
+#### 2B Module 6 · escape room "Backstage op Festival Klankveld" (28 november 2026, Tom Van Daele, branch tom/2b-module-6, bouwt verder op tom/1b-module-6)
+
+- Site-id **2b-m6**, prefix **2b_m6_escape_v1_**, map **2B/modules/module-6-escaperoom/**, zesde tegel op 2B/modules/. Vervangt **Code Max 1** van 2B (herhaling van 2B module 1 tot 5).
+- Keuzes van Tom (aanvinkbare pagina, 28 november 2026): verhaal backstage op een muziekfestival; dezelfde werking als de escape room van 1B met een eigen verhaal en tekening.
+- Verhaal (verzonnen): zangeres Nova kan niet op het podium van Festival Klankveld omdat alle deuren op slot zitten. Ruimtes: **kleed** (gemiddelde, mediaan, geld, temperatuur), **opslag** (herleiden: lengte, massa, inhoud, vlaktematen), **food** (prijs per kg, verhoudingstabel, geld tellen, wisselgeld; met rekenmachine), **licht** (coördinaten in een assenstelsel en een letterrooster), **podium** (vlakke figuren en ruimtefiguren, omtrek en oppervlakte), daarna **uitgang** (het optreden). Symbolen ♪ ★ ϟ ♥.
+- **Gedeelde escape-motor**: bron/1B-modules/bron/45_escape.js (vroeger m6/70_escape.js). Het modulebestand geeft KAMERS, SYMBOLEN en ESCAPE (teksten van de dichte deur, het einde en een SVG-tekening bij het verhaal). De 2B-module wordt gebouwd met dezelfde bron: `bron/1B-modules/build.sh 2b6` (map m2b6/). De bestaande 2B-modules 1 tot 5 blijven gebouwd zoals voorheen.
+- Catalogus: 2b-m6 6 onderdelen, 25 vragen. Test: `node test/escaperoom2b.js` (12 keer OK); `node bron/1B-modules/hulp/escape.js 400 2B`. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 6 openzetten in het dashboard voor groep 2B.
+
+#### 2B Module 7 · driehoek (28 november 2026, Tom Van Daele, branch tom/2b-module-7, bouwt verder op tom/2b-module-6)
+
+- Site-id **2b-m7**, prefix **2b_m7_driehoek_v1_**, map **2B/modules/module-7-driehoek/**, zevende tegel op 2B/modules/. Gebouwd met dezelfde bron als de 1B-modules: `bron/1B-modules/build.sh 2b7` (map m2b7/).
+- Bron: Max wiskunde 2B module 7 (werkboek), taak 7.1, toets 7.1. Oefeningen gelijkaardig, nooit identiek.
+- Keuzes van Tom (aanvinkbare pagina, 28 november 2026): onderdelen zoals het werkboek; driehoeken tekenen door hoekpunten aan te tikken op een rooster van 1 cm; tekenen met een passer stap voor stap met Toon mij hoe (echt tekenen met de passer blijft voor de klas); basis en hoogte aantikken: de basis wordt blauw, de hoogte rood. Leerlingen werken met een touchscreen.
+- Onderdelen: zijden (zijden en hoekpunten, basis en hoogte aantikken met stippellijnen als mogelijke hoogtes, ook bij een stompe driehoek met het verlengde van de basis; basis en hoogte tellen op het rooster) · soorten (volgens de zijden met maten, volgens de hoeken met graden, twee namen kiezen: gelijke zijden met een rood streepje, rechte hoek als losse L; waar of niet waar) · omtrek · opp (basis x hoogte : 2, op het rooster, vraagstukken, van oppervlakte naar hoogte; met rekenmachine) · tekenen (driehoek van een soort, rechthoekige driehoek op schaal, passer stap voor stap) · puzzels (raad slim en probeer, handen schudden) · quiz · toets.
+- Code: roosterTekenen en roosterSvg uit 2B module 5 (voor 3 punten), driehoekInfo (soort uit de hoekpunten: rechte hoek als het scalair product 0 is), maakDriehoek en soortVan (de soort wordt altijd uit de tekening berekend), basisHoogte (eigen vraag).
+- Catalogus: 2b-m7 8 onderdelen, 45 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/driehoek2b.js` (8 keer OK: basis en hoogte aantikken, verkeerde hoogte, driehoek op schaal tekenen, proeftoets, voortgang), elke kaart 300 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 7 openzetten in het dashboard voor groep 2B.
+
+#### Tafeltrainer (28 november 2026, Tom Van Daele, branch tom/tafeltrainer, bouwt verder op tom/codemax1-driehoek-naar-main)
+
+- Map **tafeltrainer/**, site-id **tafels**, prefix **tafels_v1_**, tegel **Tafeltrainer** bij Hulpmiddelen op de startpagina. Voor de hele eerste graad (`"jaar": "*"` in sites.js).
+- **Altijd open** (`data-altijd="1"` op de body, `"altijd": true` in sites.js): aanmelden.js slaat het openzetten over, ook voor een leerling zonder groep; geen rekentoestelknop en geen Bekijk als leerling. De voortgang wordt wel bewaard bij het schoolaccount (voortgang/<uid>_tafels, data.staat). In het dashboard staat de tafeltrainer niet bij Openzetten en niet bij Site openzetten voor alle groepen, wel bij Voortgang (rubriek Hulpmiddelen).
+- Keuzes van Tom (aanvinkbare pagina, 28 november 2026): tafels van 1 tot 10, **maal- en deeltafels door elkaar** (niet enkel maal); oefenvormen Oefenen (door elkaar, enkel maal of enkel deel), Deeltafels (56 : 8 en 8 × ? = 56), Sprint van 1 minuut (record), Rooster (15 lege vakjes, snelste tijd), Tafel van de dag (20 oefeningen, een tafel zonder goud), en Mijn badges.
+- Badges per tafel: **brons** 10 juist in totaal, **zilver** 20 na elkaar juist, **goud** 20 na elkaar juist en elk binnen 4 seconden. Een fout zet beide reeksen op 0; een trage juiste zet enkel de snelle reeks op 0. Het rooster telt mee voor brons en zilver, niet voor het tempo.
+- Elke gouden tafel geeft een stuk van een **eigen superheld** (geen bestaand personage): 1 masker, 2 handschoenen, 3 laarzen, 4 riem, 5 cape, 6 armbanden, 7 schouderstukken, 8 embleem (×), 9 pak, 10 stralenkrans. Alle tafels goud: badge **Tafelheld**. Een **vlammetje** telt de dagen op rij met minstens 20 juist. Geen klassement.
+- Een fout antwoord toont de juiste som en komt 3 vragen later terug; sommen die vaak fout gingen, komen vaker voor.
+- Touchscreen: groot cijferblok op het scherm, ook het toetsenbord werkt. Gemeten op 1366 × 650: elke oefenvorm past op één scherm (de uitleg bovenaan verdwijnt tijdens het oefenen).
+- Dashboard: per leerling oefentijd, aantal badges (goud, zilver, brons), B/Z/G per tafel, moeilijke tafels (grootste deel fout, minstens 5 antwoorden), vlammetje en sprint-record; klik op een naam voor de moeilijkste sommen en de cijfers per tafel.
+- Getest: `node test/tafeltrainer.js` (26 keer OK). Geen wijziging aan firestore.rules (een leerling mag al zijn eigen voortgang schrijven voor elke site).
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek

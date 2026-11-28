@@ -4,12 +4,12 @@ const { chromium } = require(require.resolve('playwright', { paths:[require('pat
 const fs = require('fs');
 (async()=>{
   const [map, uit = '/tmp/prev'] = process.argv.slice(2); fs.mkdirSync(uit, { recursive:true });
-  const html = fs.readFileSync(require('path').join(__dirname, '..', '..', '..') + `/1B/modules/${map}/index.html`, 'utf8').replace(/<script type="module" src="[^"]*aanmelden\.js"><\/script>/, '<script src="inhoud.js"></script>');
+  const html = fs.readFileSync(require('path').join(__dirname, '..', '..', '..') + `/${process.env.JAAR || '1B'}/modules/${map}/index.html`, 'utf8').replace(/<script type="module" src="[^"]*aanmelden\.js"><\/script>/, '<script src="inhoud.js"></script>');
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport:{ width:1366, height:650 } });
   await ctx.route(/fonts\.googleapis|fonts\.gstatic/, r=>r.fulfill({ contentType:'text/css', body:'' }));
   await ctx.route(/\/_prev\.html/, r=>r.fulfill({ contentType:'text/html', body:html }));
   const p = await ctx.newPage(); const fouten = []; p.on('pageerror', e=>fouten.push(e.message));
-  await p.goto(`http://localhost:8765/1B/modules/${map}/_prev.html`); await p.waitForTimeout(500);
+  await p.goto(`http://localhost:8765/${process.env.JAAR || '1B'}/modules/${map}/_prev.html`); await p.waitForTimeout(500);
   const secs = await p.evaluate(()=>SECTIONS.map(s=>s.id));
   const te = [];
   for(const id of secs){
