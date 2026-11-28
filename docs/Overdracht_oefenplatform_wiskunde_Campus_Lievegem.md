@@ -931,6 +931,27 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Getest: `node test/modules1b.js` (ook meetlat verslepen en lijnstukken tekenen), elke kaart 400 keer. Geen wijziging aan firestore.rules.
 - Na het samenvoegen: module 3 openzetten in het dashboard voor groep 1B.
 
+### 1B Module 4 · inhoud (28 november 2026, Tom Van Daele, branch tom/1b-module-4, bouwt verder op tom/1b-module-3)
+
+- Site-id **1b-m4**, prefix **1b_m4_inhoud_v1_**, map **1B/modules/module-4-inhoud/**, vierde tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 4 (werkboek), taak 4.1 en 4.2, toets 4.1 tot 4.3. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: maten (inhoudsmaat kiezen, meer of minder dan 1 liter, van groot naar klein) · aflezen (maatbeker, spuit, **maatbeker aanduiden door op een streepje te tikken**, welke beker kan 1 liter) · schat (referentiematen) · herleiden (trap en tabel) · vraag (glazen en blikjes, **verhoudingstabel** met recepten, zinvol afronden, soep en drinkbussen) · puzzels · quiz · toets (zoals de grote toets 4.3).
+- Nieuw in bron/36_meten.js: `spuitSvg` (spuit met schaal tot 10 ml, streepjes van 0,2 ml) en `bekerKlik` (eigen vraag: tik op de maatbeker tot waar hij gevuld moet worden).
+- Geen rekenmachine: de toetsen van module 4 vermelden ze niet.
+- Catalogus: 1b-m4 8 onderdelen, 57 vragen. Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook maatbeker aanduiden en verhoudingstabel), elke kaart 400 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 4 openzetten in het dashboard voor groep 1B.
+
+### 1B Module 5 · grafieken (28 november 2026, Tom Van Daele, branch tom/1b-module-5, bouwt verder op tom/1b-module-4)
+
+- Site-id **1b-m5**, prefix **1b_m5_grafieken_v1_**, map **1B/modules/module-5-grafieken/**, vijfde tegel op 1B/modules/.
+- Bron: Max wiskunde 1B module 5 (werkboek), taak 5.1, toets 5.1. Oefeningen gelijkaardig, nooit identiek.
+- Onderdelen: tabel (tabellen lezen) · grafiek (staaf-, cirkel-, lijn- en beelddiagram, staafdiagram met twee reeksen, juist of fout) · freq (frequentietabel maken) · maken (**zelf een staafdiagram maken**: tikken op de juiste hoogte of het oranje streepje slepen) · puzzels · quiz · toets.
+- Nieuw: bron/37_grafiek.js met `staafSvg` (ook meerdere reeksen met legende), `lijnSvg`, `cirkelSvg` (aantallen in de stukken, legende ernaast), `beeldSvg` en `staafMaken` (eigen vraag). Geen getallen boven de staven: de leerling leest af op de as (stippellijnen tussen de streepjes).
+- Catalogus: 1b-m5 7 onderdelen, 44 vragen (het werkboek telt 10 bladzijden). Gemeten op 1366 × 650: alle kaarten passen.
+- Getest: `node test/modules1b.js` (ook een staafdiagram maken door te tikken en te slepen), elke kaart 400 keer. Geen wijziging aan firestore.rules.
+- Na het samenvoegen: module 5 openzetten in het dashboard voor groep 1B.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek
