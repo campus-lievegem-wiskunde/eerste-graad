@@ -899,6 +899,150 @@ function autoSvg(a, nr){
   s += tekst(84, 84, 'auto ' + nr, { s:13 });
   return svg(172, 92, s, { label:`auto ${nr}: ${a.kleur}${a.open ? ', open dak' : ''}${a.elek ? ', elektrisch' : ''}`, b:150 });
 }
+/* ============================================================
+   DE TRAP (lengte, massa, inhoud, vlakte) en herleidkaarten, overgenomen uit de 2B-modules (module 2).
+   Hint: de trap; Meer uitleg: de tabel (zoals in het werkboek).
+   ============================================================ */
+/* ---------- de trappen ---------- */
+const TRAP = {
+  lengte:{ e:['km', '100 m', '10 m', 'm', 'dm', 'cm', 'mm'], f:10, naam:'lengtematen' },
+  massa:{ e:['ton', '100 kg', '10 kg', 'kg', '100 g', '10 g', 'g', 'dg', 'cg', 'mg'], f:10, naam:'massamaten' },
+  inhoud:{ e:['100 l', '10 l', 'l', 'dl', 'cl', 'ml'], f:10, naam:'inhoudsmaten' },
+  vlakte:{ e:['km²', 'ha', 'a', 'm²', 'dm²', 'cm²', 'mm²'], f:100, naam:'vlaktematen' }
+};
+const sup = e => e;   /* m² staat al met ² */
+/* trap als SVG: van en naar worden oranje, de treden ertussen krijgen x 10 of : 10 */
+function trapSvg(soort, van, naar){
+  const T = TRAP[soort], n = T.e.length, w = 66, h = 30, W = n * w + 20, H = n * h + 34;
+  const iv = T.e.indexOf(van), in_ = T.e.indexOf(naar), lo = Math.min(iv, in_), hi = Math.max(iv, in_);
+  let s = '';
+  T.e.forEach((e, i)=>{ const x = 10 + i * w, y = 10 + i * h; const actief = i === iv || i === in_;
+    s += rh(x, y, w - 4, h - 4, { f:actief ? 'var(--orange)' : (i > lo && i < hi ? 'var(--or-soft, #fff4dc)' : 'var(--card)'), k:actief ? 'var(--orange)' : 'var(--accent)', w:1.8, rx:4 });
+    s += tekst(x + (w - 4) / 2, y + (h - 4) / 2, e, { s:13, wt:800, f:actief ? '#2b1b00' : 'var(--ink)' });
+    if(i < n - 1 && i >= lo && i < hi) s += tekst(x + w + 6, y + h + 2, iv < in_ ? '↘ x ' + T.f : '↖ : ' + T.f, { s:11.5, a:'start', f:'var(--accent-dark)' });
+  });
+  s += tekst(10, H - 10, `elke trede naar beneden: x ${T.f} · elke trede naar boven: : ${T.f}`, { s:12, a:'start', f:'var(--ink-soft)', wt:600 });
+  return svg(W, H, s, { label:'trap van de ' + T.naam, b:Math.min(W, 480) });
+}
+/* herleiden: waarde in eenheid van naar eenheid naar */
+function herleid(soort, x, van, naar){ const T = TRAP[soort]; const d = T.e.indexOf(naar) - T.e.indexOf(van); return rnd(x * Math.pow(T.f, d), 8); }
+/* tabelmethode (meer uitleg): het cijfer van de eenheden in de kolom van de maat */
+function tabelUitleg(soort, x, van, naar){
+  const T = TRAP[soort]; const kol = T.e.slice(); const per = T.f === 100 ? 2 : 1;
+  const r = herleid(soort, x, van, naar);
+  return `<p>Met de tabel: het cijfer van de <b>eenheden</b> van ${nf(x)} komt in de kolom <b>${van}</b>${per === 2 ? ' (bij vlaktematen heeft elke maat <b>twee</b> kolommen: het cijfer van de eenheden staat in de rechtse)' : ''}. Vul de lege vakjes aan met nullen. Lees af in de kolom <b>${naar}</b>.</p><p>${nf(x)} ${van} = <b>${nf(r)} ${naar}</b></p>`;
+}
+const stappenTussen = (soort, van, naar) => Math.abs(TRAP[soort].e.indexOf(naar) - TRAP[soort].e.indexOf(van));
+function herleidHint(soort, x, van, naar){
+  const T = TRAP[soort], k = stappenTussen(soort, van, naar), neer = T.e.indexOf(naar) > T.e.indexOf(van), f = Math.pow(T.f, k);
+  return [
+    { t:`Hoeveel treden zitten er op de trap tussen ${van} en ${naar}?`, a:k, meer:trapSvg(soort, van, naar) },
+    { t:`Je gaat naar ${neer ? 'beneden' : 'boven'}. Dus ${neer ? 'x' : ':'} ...`, a:f, voor:neer ? 'x' : ':' },
+    { t:`${nf(x)} ${neer ? 'x' : ':'} ${nf(f)} =`, a:herleid(soort, x, van, naar), na:naar, meer:tabelUitleg(soort, x, van, naar) }
+  ];
+}
+/* een mooi getal om te herleiden: het resultaat heeft hoogstens 3 decimalen en is niet te groot */
+function herleidOpgave(R, soort, eenheden){
+  for(let p = 0; p < 200; p++){
+    const [van, naar] = R.kies(eenheden, 2); const k = stappenTussen(soort, van, naar); if(k > (TRAP[soort].f === 100 ? 2 : 3)) continue; const neer = TRAP[soort].e.indexOf(naar) > TRAP[soort].e.indexOf(van);
+    const vorm = R.int(0, 3); let x;
+    if(neer) x = [R.int(2, 95), R.int(11, 99) / 10, R.int(101, 999) / 100, R.int(2, 9) / 10][vorm];
+    else x = [R.int(2, 95) * Math.pow(TRAP[soort].f, k), R.int(11, 999) * Math.pow(TRAP[soort].f, Math.max(0, k - 1)), R.int(15, 950), R.int(2, 9) * Math.pow(TRAP[soort].f, k - 1)][vorm];
+    x = rnd(x, 6); const r = herleid(soort, x, van, naar);
+    const dec = s => (String(s).split('.')[1] || '').length;
+    if(dec(r) <= 3 && dec(x) <= 3 && r < 1e5 && x < 1e5 && r >= 0.001 && x !== r) return { x, van, naar, r };
+  }
+  return { x:5, van:eenheden[0], naar:eenheden[1], r:herleid(soort, 5, eenheden[0], eenheden[1]) };
+}
+function herleidKaart(R, soort, eenheden, n){
+  const items = []; while(items.length < n){ const o = herleidOpgave(R, soort, eenheden); if(!items.some(i=>i.van === o.van && i.naar === o.naar && i.x === o.x)) items.push(o); }
+  return { q2:true, tekst:`<p>Gebruik de trap: elke trede naar beneden x ${TRAP[soort].f}, elke trede naar boven : ${TRAP[soort].f}.</p>`,
+    vragen:items.map(o=>({ t:`${nf(o.x)} ${o.van} =`, a:o.r, na:o.naar, w:'md', hint:herleidHint(soort, o.x, o.van, o.naar) })),
+    sol:items.map(o=>`${nf(o.x)} ${o.van} = ${nf(o.r)} ${o.naar}`).join('<br>') };
+}
+/* herleidkaart met enkel natuurlijke getallen (basis in 1B) */
+function herleidKaartHeel(R, soort, eenheden, n){
+  const items = []; let p = 0;
+  while(items.length < n && p++ < 2000){ const o = herleidOpgave(R, soort, eenheden); if(Number.isInteger(o.x) && Number.isInteger(o.r) && !items.some(i=>i.van === o.van && i.naar === o.naar)) items.push(o); }
+  while(items.length < n) items.push(herleidOpgave(R, soort, eenheden));
+  return { q2:true, tekst:`<p>Gebruik de trap: elke trede naar beneden x ${TRAP[soort].f}, elke trede naar boven : ${TRAP[soort].f}.</p>`,
+    vragen:items.map(o=>({ t:`${nf(o.x)} ${o.van} =`, a:o.r, na:o.naar, w:'md', hint:herleidHint(soort, o.x, o.van, o.naar) })),
+    sol:items.map(o=>`${nf(o.x)} ${o.van} = ${nf(o.r)} ${o.naar}`).join('<br>') };
+}
+/* ============================================================
+   METEN OP HET SCHERM (1B): meetlat aflezen, een versleepbare meetlat langs een lijnstuk
+   en een lijnstuk tekenen door het eindpunt te verslepen. Werkt met muis en touchscreen.
+   Schaal: 1 cm = 40 eenheden in de SVG.
+   ============================================================ */
+const CM = 40;
+/* een meetlat als SVG-groep, linkerkant van 0 op x, bovenrand op y */
+function meetlatG(x, y, cm, o = {}){
+  const L = cm * CM;
+  let s = `<g class="${o.cls || ''}" transform="translate(${x},${y})">`;
+  s += `<rect x="-12" y="0" width="${L + 24}" height="46" rx="4" fill="#fdf3c4" stroke="#b9a24a" stroke-width="1.5"/>`;
+  for(let mm = 0; mm <= cm * 10; mm++){ const xx = mm * CM / 10, lang = mm % 10 === 0 ? 16 : mm % 5 === 0 ? 11 : 7;
+    s += `<line x1="${xx}" y1="0" x2="${xx}" y2="${lang}" stroke="#3a3a3a" stroke-width="${mm % 10 === 0 ? 1.4 : .8}"/>`;
+    if(mm % 10 === 0) s += `<text x="${xx}" y="30" font-size="13" text-anchor="middle" fill="#3a3a3a" font-weight="700">${mm / 10}</text>`; }
+  s += `<text x="${L + 6}" y="40" font-size="10" text-anchor="end" fill="#6b5d1d">cm</text>`;
+  return s + '</g>';
+}
+/* vaste meetlat met letters erboven (aflezen) */
+function meetlatFig(cm, punten){
+  const W = cm * CM + 60;
+  let s = meetlatG(30, 40, cm);
+  punten.forEach(p=>{ const x = 30 + p.mm * CM / 10; s += `<line x1="${x}" y1="14" x2="${x}" y2="40" stroke="var(--orange)" stroke-width="2.4"/>` + tekst(x, 8, p.n, { s:15, f:'var(--accent-dark)' }); });
+  return svg(W, 96, s, { label:'meetlat', b:W });
+}
+/* lijnstuk met een meetlat die je kan verslepen (mount: zie latSlepen) */
+function lijnMetLat(mm, o = {}){
+  const W = 700, x0 = o.x0 == null ? 70 : o.x0, y0 = 46, x1 = x0 + mm * CM / 10;
+  let s = `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="var(--ink)" stroke-width="3"/>`;
+  s += [x0, x1].map(x=>`<line x1="${x}" y1="${y0 - 9}" x2="${x}" y2="${y0 + 9}" stroke="var(--ink)" stroke-width="2.4"/>`).join('');
+  s += tekst((x0 + x1) / 2, y0 - 20, o.naam || '', { s:15 });
+  s += meetlatG(30, 120, 16, { cls:'sleeplat' });
+  return `<div class="latfig">${svg(W, 190, s, { label:'lijnstuk en meetlat', b:W, cls:'lat-svg' })}<p class="klein">Versleep de meetlat met je vinger of de muis. Leg de <b>0</b> precies aan het begin van het lijnstuk.</p></div>`;
+}
+/* de meetlat verslepen; klikt vast aan de lijn en aan het begin van het lijnstuk */
+function latSlepen(root, x0, y0){
+  root.querySelectorAll('svg.lat-svg').forEach(sv=>{
+    const g = sv.querySelector('.sleeplat'); if(!g || g._sleep) return; g._sleep = true;
+    let pos = { x:30, y:120 }, start = null;
+    const zet = ()=>g.setAttribute('transform', `translate(${pos.x},${pos.y})`);
+    const pt = e=>{ const p = sv.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(sv.getScreenCTM().inverse()); };
+    g.style.cursor = 'grab';
+    g.addEventListener('pointerdown', e=>{ e.preventDefault(); const p = pt(e); start = { px:p.x, py:p.y, x:pos.x, y:pos.y }; g.setPointerCapture(e.pointerId); });
+    g.addEventListener('pointermove', e=>{ if(!start) return; const p = pt(e); pos = { x:start.x + p.x - start.px, y:start.y + p.y - start.py };
+      if(Math.abs(pos.x - x0) < 7) pos.x = x0; if(Math.abs(pos.y - y0) < 10) pos.y = y0;
+      pos.x = Math.max(-20, Math.min(680, pos.x)); pos.y = Math.max(0, Math.min(150, pos.y)); zet(); });
+    const los = ()=>{ start = null; }; g.addEventListener('pointerup', los); g.addEventListener('pointercancel', los);
+  });
+}
+/* eigen vraag: teken een lijnstuk door het eindpunt te verslepen (stappen van 1 mm) */
+function lijnTekenen(mm, o = {}){
+  const doel = mm;
+  return { soort:'eigen', blok:true, t:o.t || '', voorbeeld:doel, toonA:`${nf(doel / 10)} cm`,
+    eigen:{ tekst:`een lijnstuk van ${nf(doel / 10)} cm`,
+      maak(box, val, zet){
+        let v = typeof val === 'number' ? val : 0; const W = 700, x0 = 40, y = 40;
+        const wrap = el('div', 'e-rand teken-lijn');
+        function teken(){
+          const x1 = x0 + v * CM / 10;
+          let s = meetlatG(x0, y + 14, 15) + `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="var(--accent-dark)" stroke-width="4" stroke-linecap="round"/>`;
+          s += `<circle cx="${x0}" cy="${y}" r="5" fill="var(--accent-dark)"/>`;
+          s += `<g class="greep" style="cursor:ew-resize"><circle cx="${x1}" cy="${y}" r="16" fill="transparent"/><circle cx="${x1}" cy="${y}" r="9" fill="var(--orange)" stroke="#8a5a00" stroke-width="2"/></g>`;
+          wrap.innerHTML = svg(W, 120, s, { label:'lijnstuk tekenen', b:W, cls:'lat-svg' });
+          const sv = wrap.querySelector('svg'), gr = sv.querySelector('.greep'); let sl = false;
+          const naar = e=>{ const p = sv.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(sv.getScreenCTM().inverse()); return Math.max(0, Math.min(150, Math.round((q.x - x0) / (CM / 10)))); };
+          gr.addEventListener('pointerdown', e=>{ if(box.dataset.dicht) return; e.preventDefault(); sl = true; gr.setPointerCapture(e.pointerId); });
+          gr.addEventListener('pointermove', e=>{ if(!sl) return; v = naar(e); const x1n = x0 + v * CM / 10; gr.querySelectorAll('circle').forEach(c=>c.setAttribute('cx', x1n)); sv.querySelector('line[stroke-width="4"]').setAttribute('x2', x1n); });
+          const los = ()=>{ if(!sl) return; sl = false; zet(v); box.classList.remove('e-ok', 'e-bad'); };
+          gr.addEventListener('pointerup', los); gr.addEventListener('pointercancel', los);
+        }
+        teken(); box.append(wrap, el('div', 'gk-tot', 'Versleep het oranje bolletje tot het lijnstuk de juiste lengte heeft.'));
+      },
+      check:val=>val === doel },
+    uitleg:o.uitleg || `Begin bij 0. ${nf(doel / 10)} cm = ${doel} mm: tel de kleine streepjes (1 mm) na het laatste hele getal.` };
+}
 function latijn(R, n, bh, bw){
   /* geldige sudoku: basispatroon, dan rijen/kolommen binnen blokken en cijfers schudden */
   const g = rij(n, r=>rij(n, c=>((r % bh) * bw + Math.floor(r / bh) + c) % n));
@@ -1279,6 +1423,8 @@ const ICONS = {
   rang:'<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M9 6v12M15 6v12"/>',
   tafel:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/><path d="M13 13l4 4M17 13l-4 4"/>',
   maal:'<path d="M6 6l12 12M18 6L6 18"/>',
+  meet:'<rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v4M10 8v3M14 8v4M18 8v3"/>',
+  trap:'<path d="M3 4h5v5h5v5h5v5h3"/>',
   as:'<path d="M2 12h20M5 9v6M12 9v6M19 9v6"/>',
   rangschik:'<path d="M4 18h3V14H4zM10.5 18h3V9h-3zM17 18h3V4h-3z"/>',
   geld:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9v.01M18 15v.01"/>',
