@@ -1,4 +1,4 @@
-/* 1B Modules (sites 1b-m1 tot 1b-m5, motor van de 2B-modules), met de nep-Firebase.
+/* 1B Modules (sites 1b-m1 tot 1b-m6, motor van de 2B-modules), met de nep-Firebase.
    node test/modules1b.js   (eerst test/serve.sh)
    Leerling van klas 1B: tegel Modules op de 1B-pagina, verborgen onderdeel weg, kaart fout en juist, Nieuwe opgave,
    Verdieping (Romeinse cijfers), keuzelijst (wie is wie), volgorde aantikken, plaats aantikken op de getallenas,
@@ -11,7 +11,7 @@ const H = require('./helpers');
   const LK = { uid:'lk', email:'vandaele.tom@svsl.be', displayName:'Tom Van Daele' };
   const start = { 'leerkrachten/vandaele.tom@svsl.be':{ naam:'Tom Van Daele' },
     'leerlingen/peeters.lina@svsl.be':{ familienaam:'Peeters', voornaam:'Lina', klas:'1B', jaar:'1', stroom:'B' },
-    'groepen/1B':{ naam:'1B', jaar:'1', stroom:'B', soort:'klas B-stroom', leerkrachten:[LK.email], leerlingen:[LL.email], aan:{ '1b-m1':{ on:true, uit:['afronden'] }, '1b-m2':{ on:true, uit:[] }, '1b-m3':{ on:true, uit:[] }, '1b-m4':{ on:true, uit:[] }, '1b-m5':{ on:true, uit:[] } } } };
+    'groepen/1B':{ naam:'1B', jaar:'1', stroom:'B', soort:'klas B-stroom', leerkrachten:[LK.email], leerlingen:[LL.email], aan:{ '1b-m1':{ on:true, uit:['afronden'] }, '1b-m2':{ on:true, uit:[] }, '1b-m3':{ on:true, uit:[] }, '1b-m4':{ on:true, uit:[] }, '1b-m5':{ on:true, uit:[] }, '1b-m6':{ on:true, uit:[] } } } };
   const P = '1b_m1_getallen_v1_';
   const p = await H.pagina(ctx, start);
   await H.aanmelden(p, '1B/', LL); await p.waitForTimeout(1000);
@@ -166,6 +166,29 @@ const H = require('./helpers');
   await sm.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
   check(/^Juist/.test(await sm.locator('.kfb').innerText()), 'module 5: staafdiagram maken door te tikken en te slepen: Juist!');
   check(!p.fouten.length, 'module 5: geen JavaScript-fouten ' + p.fouten.join(' | '));
+
+  /* module 6: escape room, kamers na elkaar, hint na twee fouten, slot met de symbolen */
+  await p.goto(H.B + '1B/modules/module-6-escaperoom/'); await p.waitForTimeout(1500);
+  await p.click('nav.side button:has-text("De snoepkraam")'); await p.waitForTimeout(200);
+  check(await p.locator('#snoep .kamer-dicht').count() === 1, 'module 6: de snoepkraam zit op slot zolang de kassa dicht is');
+  await p.click('nav.side button:has-text("De kassa")'); await p.waitForTimeout(200);
+  const k1 = p.locator('#kassa .op-kaart').first();
+  for(let i = 0; i < 2; i++){ await k1.locator('.inp').fill('123456789'); await k1.locator('.op-rij .btn').click(); await p.waitForTimeout(80); }
+  check(await k1.locator('.op-hint:not([hidden])').count() === 1, 'module 6: na twee foute pogingen verschijnt een hint');
+  await p.evaluate(()=>document.querySelector('#kassa .kamer')._vulJuist()); await p.waitForTimeout(100);
+  for(let i = 0; i < 4; i++){ await p.locator('#kassa .op-kaart').nth(i).locator('.op-rij .btn').click(); await p.waitForTimeout(60); }
+  check(await p.locator('#kassa .op-cijfer').count() === 4, 'module 6: vier juiste opdrachten geven vier cijfers met een symbool');
+  await p.locator('#kassa .code-inp').fill('0000'); await p.locator('#kassa .slot-kaart .btn').click(); await p.waitForTimeout(100);
+  const fout0 = /niet open/.test(await p.locator('#kassa .slot-kaart .fb').innerText());
+  const code = await p.evaluate(()=>document.querySelector('#kassa .kamer')._code());
+  if(code === '0000') await p.locator('#kassa .code-inp').fill(code); else await p.locator('#kassa .code-inp').fill(code);
+  await p.locator('#kassa .slot-kaart .btn').click(); await p.waitForTimeout(200);
+  check((fout0 || code === '0000') && await p.locator('#kassa .slot-kaart.open').count() === 1, 'module 6: foute code houdt het slot dicht, de juiste code opent het');
+  await p.click('nav.side button:has-text("De snoepkraam")'); await p.waitForTimeout(200);
+  check(await p.locator('#snoep .kamer-dicht').count() === 0 && await p.locator('#snoep .op-kaart').count() === 4, 'module 6: daarna gaat de snoepkraam open');
+  const res6 = await p.evaluate(()=>JSON.parse(localStorage.getItem('1b_m6_escape_v1__res') || '{}'));
+  check(res6.kassa_0 === 1 && res6.kassa_slot === 1, 'module 6: opdrachten en slot tellen mee onder kassa_…');
+  check(!p.fouten.length, 'module 6: geen JavaScript-fouten ' + p.fouten.join(' | '));
 
   /* leerkracht: alle onderdelen, Bord op een kaart, niet in de proeftoets */
   const q = await H.pagina(ctx, await H.fakedb(p));

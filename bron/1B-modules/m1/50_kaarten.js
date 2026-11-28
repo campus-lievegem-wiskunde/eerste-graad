@@ -159,11 +159,6 @@ K({ id:'g_waarde', titel:'De waarde van een cijfer in een bedrag', niv:1, maak(R
     return { t:`In welke bedragen heeft ${d} de waarde van <b>${w} cent</b>?`, soort:'multi', keuzes:lijst.map(o=>o.s), a:lijst.map((o, i)=>o.ok ? i : -1).filter(i=>i >= 0), uitleg:`${w} cent = € ${nf(w / 100, 2)}: het cijfer ${d} staat ${tien ? 'meteen na de komma' : 'op de tweede plaats na de komma'}.` }; };
   return { tekst:'<p>Klik alle juiste bedragen aan.</p>', vragen:[euro(), cent()] };
 } });
-function geldHoop(R, o = {}){
-  const b = R.kies([500, 1000, 2000, 5000], R.int(o.bmin == null ? 1 : o.bmin, o.bmax || 2));
-  const m = rij(R.int(o.mmin || 4, o.mmax || 7), ()=>R.pick([200, 200, 100, 100, 50, 50, 20, 20, 10, 5, 2, 1]));
-  return b.concat(m);
-}
 K({ id:'g_tel', titel:'Hoeveel geld ligt er?', niv:2, maak(R){
   const st = geldHoop(R), T = som(st), bilj = st.filter(isBiljet), munt = st.filter(c=>!isBiljet(c));
   return { fig:geldFig(st, { b:380 }), vragen:[
