@@ -1,7 +1,8 @@
 /* Tafeltrainer (site tafels, prefix tafels_v1_) voor de hele eerste graad. Altijd open (data-altijd="1" in index.html),
    de voortgang wordt wel bewaard bij het schoolaccount. Keuzes van Tom Van Daele (aanvinkbare pagina, 28 november 2026):
    - maaltafels en deeltafels door elkaar (niet enkel maal), tafels van 1 tot 10;
-   - oefenvormen: oefenen, deeltafels, sprint van 1 minuut, rooster, tafel van de dag; daarnaast Mijn badges;
+   - oefenvormen: oefenen (door elkaar, enkel maal of enkel deel), sprint van 1 minuut, rooster, tafel van de dag; daarnaast Mijn badges;
+     het aparte onderdeel Deeltafels is geschrapt (29 november 2026): de keuze maal of deel zit al in Oefenen. Een oude link #deel opent Oefenen;
    - badges per tafel: brons = 10 juist, zilver = 20 na elkaar juist, goud = 20 na elkaar juist en elk binnen 4 seconden;
    - elke gouden tafel geeft een stuk van een superheldenpak; alle tafels goud = badge Tafelheld;
    - een vlammetje telt de dagen op rij (een dag telt vanaf 20 juiste antwoorden); geen klassement.
@@ -172,7 +173,7 @@ document.addEventListener('keydown', e=>{
   else if(e.key === 'Enter' && !(e.target && e.target.closest && e.target.closest('button'))){ toets('ok'); e.preventDefault(); }
 });
 
-/* ---------- oefenpaneel (oefenen, deeltafels, tafel van de dag) ----------
+/* ---------- oefenpaneel (oefenen, tafel van de dag) ----------
    o = { tafels, soorten, n: aantal vragen (of 0 = onbeperkt), opEinde, titel, tip } */
 function oefenpaneel(doel, o){
   let v = null, inv = '', t0 = 0, bezig = true, vorige = null, gedaan = 0, juist = 0, wacht = [];
@@ -226,15 +227,13 @@ const statusBalk = () => `<div class="tt-status"><span title="dagen op rij">${VL
 /* ---------- secties ---------- */
 const SECS = [
   { id:'oefenen', nav:'Oefenen' },
-  { id:'deel', nav:'Deeltafels' },
   { id:'sprint', nav:'Sprint van 1 minuut' },
   { id:'rooster', nav:'Rooster' },
   { id:'dag', nav:'Tafel van de dag' },
   { id:'badges', nav:'Mijn badges' }
 ];
 const ICO = {
-  oefenen:'<path d="M5 5l14 14M19 5L5 19"/>',
-  deel:'<path d="M5 12h14"/><circle cx="12" cy="6.5" r="1.4"/><circle cx="12" cy="17.5" r="1.4"/>',
+  oefenen:'<path d="M3.5 3.5l7 7M10.5 3.5l-7 7M13 17h8"/><circle cx="17" cy="13.6" r="1.1" fill="currentColor"/><circle cx="17" cy="20.4" r="1.1" fill="currentColor"/>',
   sprint:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
   rooster:'<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9.3h16M4 14.6h16M9.3 4v16M14.6 4v16"/>',
   dag:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
@@ -244,7 +243,7 @@ let actief = null, lopend = null;
 const app = document.getElementById('app');
 function tekenNav(){
   const nav = document.getElementById('nav'); if(!nav) return;
-  nav.innerHTML = SECS.map((x, i)=>(i === 5 ? '<li class="sep" aria-hidden="true"></li>' : '') + `<li><button type="button" data-h="${x.id}"${x.id === actief ? ' aria-current="page"' : ''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[x.id]}</svg><span class="n">${i < 5 ? i + 1 : ''}</span><span class="lbl">${esc(x.nav)}</span></button></li>`).join('');
+  nav.innerHTML = SECS.map((x, i)=>(x.id === 'badges' ? '<li class="sep" aria-hidden="true"></li>' : '') + `<li><button type="button" data-h="${x.id}"${x.id === actief ? ' aria-current="page"' : ''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICO[x.id]}</svg><span class="n">${x.id !== 'badges' ? i + 1 : ''}</span><span class="lbl">${esc(x.nav)}</span></button></li>`).join('');
   nav.querySelectorAll('button[data-h]').forEach(b=>b.onclick = ()=>ga(b.dataset.h));
 }
 function sectie(id){
@@ -258,7 +257,7 @@ function ga(id){
   document.body.classList.toggle('tt-kort', id !== 'oefenen');
   if(location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
   S = lees();
-  ({ oefenen:toonOefenen, deel:toonDeel, sprint:toonSprint, rooster:toonRooster, dag:toonDag, badges:toonBadges })[id](sectie(id));
+  ({ oefenen:toonOefenen, sprint:toonSprint, rooster:toonRooster, dag:toonDag, badges:toonBadges })[id](sectie(id));
   window.scrollTo(0, 0);
 }
 
@@ -279,18 +278,7 @@ function toonOefenen(s){
     lopend = oefenpaneel(vak, { tafels:gek, soorten:SOORTEN[soort], n:0, opEinde:({ gedaan, juist })=>{ lopend = null; vak.innerHTML = `<div class="tt-einde"><p><b>Goed geoefend!</b> Je maakte ${juist} van ${gedaan} oefeningen juist.</p></div>`; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Opnieuw kiezen'; b.onclick = ()=>ga('oefenen'); vak.firstChild.append(b); s.querySelector('.tt-status').outerHTML = statusBalk(); } });
   };
 }
-/* 2 · deeltafels: delen en de ontbrekende factor (8 x ? = 56) door elkaar */
-function toonDeel(s){
-  let gek = (S.keuze.t || []).filter(n=>TAFELS.includes(n)); if(!gek.length) gek = [2, 3, 4, 5];
-  s.innerHTML = kop('Deeltafels', 'Delen is de maaltafel omgekeerd: 56 : 8 = 7, want 7 × 8 = 56. Je krijgt delingen en maaltafels met een gat door elkaar.') + statusBalk();
-  const k = document.createElement('div'); k.className = 'tt-keuze'; k.innerHTML = '<h3>Welke deeltafels?</h3>';
-  k.append(tafelKeuze(gek, g=>{ gek = g; start.disabled = !gek.length; }));
-  const start = document.createElement('button'); start.type = 'button'; start.className = 'btn tt-start'; start.textContent = 'Start'; start.disabled = !gek.length; k.append(start); s.append(k);
-  start.onclick = ()=>{ S.keuze.t = gek; bewaar(); const vak = document.createElement('div'); k.replaceWith(vak);
-    lopend = oefenpaneel(vak, { tafels:gek, soorten:['d', 'o'], n:0, tip:'Tip: zoek welk getal je met de tafel vermenigvuldigt. 56 : 8? Welk getal maal 8 is 56?', opEinde:({ gedaan, juist })=>{ lopend = null; vak.innerHTML = `<div class="tt-einde"><p><b>Goed gedeeld!</b> Je maakte ${juist} van ${gedaan} oefeningen juist.</p></div>`; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Opnieuw kiezen'; b.onclick = ()=>ga('deel'); vak.firstChild.append(b); } });
-  };
-}
-/* 3 · sprint: zoveel mogelijk juist in 1 minuut, maal en deel door elkaar */
+/* 2 · sprint: zoveel mogelijk juist in 1 minuut, maal en deel door elkaar */
 function toonSprint(s){
   let gek = TAFELS.slice();
   s.innerHTML = kop('Sprint van 1 minuut', 'Hoeveel oefeningen maak je juist in 1 minuut? Maal en deel door elkaar. Probeer je record te verbeteren!')
@@ -321,7 +309,7 @@ function toonSprint(s){
     toets = invoer; nieuw();
   };
 }
-/* 4 · rooster: vul de gaten in het maaltafelrooster; tik een vakje aan of vul ze in volgorde */
+/* 3 · rooster: vul de gaten in het maaltafelrooster; tik een vakje aan of vul ze in volgorde */
 function toonRooster(s){
   s.innerHTML = kop('Rooster', `Vul de ${ROOSTERGATEN} lege vakjes van het maaltafelrooster in: tik een vakje aan en typ het getal (rij maal kolom). Je snelste tijd: <b>${S.rooster.b ? S.rooster.b + ' s' : 'nog geen'}</b>.`);
   const vak = document.createElement('div'); vak.className = 'tt-oefen rooster'; s.append(vak);
@@ -358,7 +346,7 @@ function toonRooster(s){
   };
   volgendGat();
 }
-/* 5 · tafel van de dag: elke dag één tafel (een tafel die nog geen goud heeft, de moeilijkste eerst), 20 oefeningen door elkaar */
+/* 4 · tafel van de dag: elke dag één tafel (een tafel die nog geen goud heeft, de moeilijkste eerst), 20 oefeningen door elkaar */
 function tafelVanDeDag(){
   const vandaag = datum();
   if(S.tvd && S.tvd.d === vandaag) return S.tvd;
@@ -384,7 +372,7 @@ function toonDag(s){
       s.querySelector('.tt-status').outerHTML = statusBalk(); } });
   };
 }
-/* 6 · mijn badges: medailles per tafel, het superheldenpak, Tafelheld, vlammetje en records */
+/* 5 · mijn badges: medailles per tafel, het superheldenpak, Tafelheld, vlammetje en records */
 function toonBadges(s){
   const moeilijk = Object.entries(S.m).filter(([, m])=>m[0] > 0 && m[0] >= m[1] / 2).sort((a, b)=>(b[1][0] - b[1][1] / 2) - (a[1][0] - a[1][1] / 2)).slice(0, 6)
     .map(([k])=>{ const [f, n] = k.split('x'); return `${f} × ${n} = ${f * n}`; });

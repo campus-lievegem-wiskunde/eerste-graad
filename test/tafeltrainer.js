@@ -18,9 +18,10 @@ const H = require('./helpers'); const fs = require('fs'); const path = require('
   const p = await H.pagina(ctx, start); await p.setViewportSize({ width:1366, height:650 });
   await H.aanmelden(p, '', LL); await p.waitForTimeout(800);
   check(await p.locator('a.tegel[href="tafeltrainer/"]:visible').count() === 1, 'tegel Tafeltrainer bij Hulpmiddelen op de startpagina');
+  for(const j of ['1A', '1B', '2A', '2B']){ await p.goto(H.B + j + '/'); await p.waitForTimeout(500); check(await p.locator('a.tegel[href="../tafeltrainer/"]:visible').count() === 1, 'tegel Tafeltrainer op de pagina ' + j); }
   await p.goto(H.B + 'tafeltrainer/'); await p.waitForTimeout(1500);
   const nav = await p.locator('nav.side .lbl').allTextContents();
-  check(nav.join('|') === 'Oefenen|Deeltafels|Sprint van 1 minuut|Rooster|Tafel van de dag|Mijn badges', 'altijd open zonder openzetten: ' + nav.join(', '));
+  check(nav.join('|') === 'Oefenen|Sprint van 1 minuut|Rooster|Tafel van de dag|Mijn badges', 'altijd open zonder openzetten: ' + nav.join(', '));
   check(!(await p.locator('.melding, .cl-melding').count()) && !(await p.locator('.ti30-knop, #ti30xbKnop').count()), 'geen melding "nog niet open" en geen rekentoestelknop');
   /* oefenen: tafel van 7, door elkaar */
   await p.click('.tt-chip.alle'); await p.click('.tt-chip.alle'); await p.click('.tt-chip[data-n="7"]'); await p.click('.tt-start');
@@ -48,11 +49,13 @@ const H = require('./helpers'); const fs = require('fs'); const path = require('
   /* tempo: traag juist telt voor zilver, niet voor goud */
   const traag = await p.evaluate(()=>{ const T = window.__tafels; for(let i = 0; i < 25; i++) T.verwerk({ n:6, k:(i % 10) + 1 }, true, 6000); return T.lees().t[6]; });
   check(traag.b === 2 && traag.g === 0, 'tafel van 6 traag juist: zilver, geen goud');
-  /* deeltafels */
-  await p.click('nav.side button[data-h="deel"]'); await p.click('.tt-start');
+  /* enkel deel (het aparte onderdeel Deeltafels is geschrapt, 29 november 2026) */
+  await p.click('nav.side button[data-h="oefenen"]'); await p.click('.tt-soort input[value="d"]'); await p.click('.tt-start');
   const dh = []; for(let i = 0; i < 6; i++) dh.push(await antwoord());
-  check(dh.every(h=>/<i>:<\/i>|class="vak"/.test(h)) && !dh.some(h=>/^\d+ <i>×<\/i> \d+ =$/.test(h)), 'deeltafels: enkel delingen en maaltafels met een gat');
-  await shot(p, '2_deeltafels');
+  check(dh.every(h=>/<i>:<\/i>/.test(h)), 'oefenen, enkel deel: enkel delingen');
+  await p.click('.tt-stop'); await p.waitForTimeout(200);
+  await p.goto(H.B + 'tafeltrainer/#deel'); await p.waitForTimeout(1200);
+  check(await p.locator('nav.side button[aria-current="page"]').getAttribute('data-h') === 'oefenen', 'oude link #deel opent Oefenen');
   /* rooster */
   await p.click('nav.side button[data-h="rooster"]'); await p.waitForTimeout(200);
   check(await p.locator('.tt-rooster .gat').count() === 15, 'rooster met 15 lege vakjes');
