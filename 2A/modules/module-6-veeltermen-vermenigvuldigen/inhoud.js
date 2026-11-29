@@ -1530,7 +1530,7 @@ EX.val = n => {
     else return {err:`<b>${esc(s)}</b> kan ik niet lezen. Zet elk getal en elke letter in een eigen vakje.`};
     if(n.e==null) return b; const e = nrm(n.e||''); if(!e) return {err:'Vul de exponent in, of haal hem weg.'};
     if(/^\d+$/.test(e)) return +e>20 ? {err:'Die exponent is te groot.'} : PV.pow(b, +e);
-    const L = linP(e); if(!L) return {err:'Die exponent kan ik niet lezen.'};
+    const L = linP(e); if(!L) return {err:'Die exponent kan ik niet lezen.' + (/[a-z]/i.test(e) && /[-+−]/.test(e) ? ' Staat er een + of − te veel in de exponent? Na een exponent met een letter ga je met → of met de knop + of − uit de exponent.' : '')};
     if(/^[a-z]$/i.test(s)) return EXP.nul(L) ? PV.c(1) : [PV.T(Q(1), {[s.toLowerCase()]:L})];
     return {err:'Een getal met een letter als exponent reken je hier niet uit.'}; }
   b = EX.val(n.b); if(b.err) return b; if(n.e==null) return b;
@@ -1591,6 +1591,12 @@ EX.ctx = c => { if(!c) return null; const o = Object.assign({}, c); ['a', 'b'].f
 /* uitleg bij een foute regel */
 EX.uitleg = (S, val, D, fout, ctx) => {
   for(const [F, m] of fout) if(PV.eq(val, typeof F==='string' ? EX.p(F) : F)) return m;
+  /* een exponent met een letter en een + of −: misschien hoort dat teken niet in de exponent */
+  const doelE = new Set(D.flatMap(t => Object.values(t.v).map(e => linT(e))));
+  const vast = e => { const s = String(e).replace(/−/g, '-'); if(!/[a-z]/i.test(s) || !/[-+]/.test(s.slice(1))) return false; const F = linP(s); if(F && doelE.has(linT(F))) return false;
+    for(let j = 1; j < s.length; j++) if(/[-+]/.test(s[j])){ const P = linP(s.slice(0, j)); if(P && doelE.has(linT(P))) return true; } return false; };
+  let lpm = false; const zoek = n => { if(n.k==='s') n.t.forEach(zoek); else if(n.k==='t') n.f.forEach(zoek); else { if(n.e && vast(n.e)) lpm = true; if(n.k==='g') zoek(n.b); } }; zoek(S);
+  if(lpm) return 'Kijk of elke + en − op de juiste plaats staat. Na een exponent met een letter ga je met → of met de knop + of − uit de exponent, voor je de volgende term typt.';
   const hm = EX.haakMin(S); if(hm.a){ const alt = EX.val(hm.S); if(!alt.err && PV.eq(alt, D)){ const x = /^[a-z]$/i.test(hm.a.s) ? `<i>${hm.a.s}</i>` : hm.a.s, e = hm.a.e;
     return `Zet haakjes rond een negatieve term met een exponent: (${MIN}${x})<sup>${e}</sup> en ${MIN}${x}<sup>${e}</sup> zijn niet hetzelfde. Zonder haakjes hoort de exponent niet bij het minteken.`; } }
   const is = (...ps) => PV.eq(val, PV.som(...ps));
@@ -1646,7 +1652,9 @@ function chkP(v, doel, o={}){
     return {ok:true, msg:`Tip: in dalende machten schrijf je ${netjes}.`}; }
   return {ok:true};
 }
+/* de regel van de producten: evenveel termen als producten, elke term is één product, en minstens één term staat nog als product (met · of haakjes) */
 function tusRegel(S, tus){ if(!S || S.t.length!==tus.length) return false; const vrij = tus.slice();
+  if(!S.t.some(T => T.f.some(f => f.m || f.k==='g'))) return false;
   return S.t.every(T => { const w = EX.val({k:'s', t:[T]}); if(w.err) return false; const k = vrij.findIndex(P => PV.eq(P, w)); if(k<0) return false; vrij.splice(k, 1); return true; }); }
 function chkT(v, doel, fout=[]){
   const D = typeof doel==='string' ? EX.p(doel) : doel; vpDoel(v, 't', D);
@@ -1754,8 +1762,12 @@ function veelVak(sp, v, save, onCh, opt, enkel){
   function uitGroep(g, na){ const p = P.get(g), T = p.o, nx = T.f[p.i+1];
     if(nx && !(nx.k==='a' && EX.leegA(nx))) return begin(nx);
     const b = nx || naFactor(g, nieuwA('', false, true)); return voedB(b, na); }
-  function voedE(n, x){
-    x = schoon(x); const i = x.search(mag('l') ? /[-+*()\/^]/ : /[-+*()\/^a-z]/i);
+  /* met letters in de exponent (knop l) blijven + en − in een exponent die al een letter heeft (n+1, 2n−1); de knoppen + en − gaan altijd uit de exponent */
+  function voedE(n, x, knop){
+    x = schoon(x); let i;
+    if(knop) i = x.length - 1;
+    else if(mag('l')){ i = x.search(/[*()\/^]/); const j = x.search(/[-+]/); if(j>=0 && !/[a-z]/i.test(x.slice(0, j)) && (i<0 || j<i)) i = j; }
+    else i = x.search(/[-+*()\/^a-z]/i);
     if(i<0){ n.e = x; return {n, w:'e'}; }
     n.e = x.slice(0, i); const rest = x.slice(i);
     if(rest[0]==='^') return voedE(n, n.e + rest.slice(1));
@@ -1836,7 +1848,7 @@ function veelVak(sp, v, save, onCh, opt, enkel){
     if(enkel) mini(); else balk(); kruisjes(false); }
   const doe = (fn) => () => { index(); const L = v.r[v.r.length-1]; const t = foc && P.has(foc.n) && regelVan(foc.n)===L ? foc : eind(L.b); fn(t); };
   const typ = c => t => { const n = t.n, w = t.w; const cur = w==='b' ? (n.s||'') : w==='e' ? (n.e||'') : (n[w]||'');
-    const r = w==='b' ? voedB(n, cur + c) : w==='e' ? voedE(n, cur + c) : voedQ(n, w, cur + c); ch(); draw(); focus(r); };
+    const r = w==='b' ? voedB(n, cur + c) : w==='e' ? voedE(n, cur + c, c==='+' || c==='-') : voedQ(n, w, cur + c); ch(); draw(); focus(r); };
   function macht(t){ const n = t.n;
     if(t.w==='e' || (n.k==='a' && n.e!=null)){ n.e = null; ch(); draw(); focus(n.k==='g' ? eind(n.b) : {n, w:'b'}); return; }
     if(n.k==='g'){ n.e = ''; ch(); draw(); focus({n, w:'e'}); return; }
@@ -1947,6 +1959,8 @@ Object.assign(ICONS, {
 const trm = (c, m='') => (c<0 ? '-' : '+') + (Math.abs(c)===1 && m ? '' : String(Math.abs(c))) + m;
 const som = (...ts) => ts.filter(Boolean).join('').replace(/^\+/, '');
 const hT = s => /^-/.test(s) ? `(${s})` : s;
+/* opgave van een product als tekst: eenterm · (veelterm) of (veelterm)(veelterm) */
+const prodOpg = (f1, f2) => termen(f1).length===1 ? `${f1}*(${f2})` : `(${f1})(${f2})`;
 const nz = (R, a, b) => { let x = 0; while(!x) x = R.int(a, b); return x; };
 const termen = str => EX.parse(str).t.map(T => (T.s==='-' ? '-' : '') + T.f.map(f => f.k==='q' ? f.t + '/' + f.n : f.s + (f.e!=null ? '^' + (/^\d+$/.test(f.e) ? f.e : '{' + f.e + '}') : '')).join(''));
 /* svg: uitdrukking als tekst met cursieve letters en exponenten */
@@ -1961,7 +1975,8 @@ function prodHoe(f1, f2){
   const A = termen(f1), Bt = termen(f2), D = EX.p(`(${f1})(${f2})`);
   const pr = A.flatMap((a, i) => Bt.map((b, j) => `${i || j ? hT(a) : a}*${hT(b)}`));
   const uit = A.flatMap(a => Bt.map(b => PV.str(EX.p(`${a}*${hT(b)}`))));
-  const L = [[EH(`(${f1})(${f2})`), `Elke term van de eerste factor maal elke term van de tweede: ${A.length} · ${Bt.length} ${isq} ${A.length*Bt.length} producten.`],
+  const een = A.length===1;
+  const L = [[EH(een ? `${f1}*(${f2})` : `(${f1})(${f2})`), een ? `Vermenigvuldig de eenterm met elke term tussen de haakjes: ${Bt.length} producten.` : `Elke term van de eerste factor maal elke term van de tweede: ${A.length} · ${Bt.length} ${isq} ${A.length*Bt.length} producten.`],
     [`${isq} ${EH(pr.map((x, i) => (i ? '+' : '') + x).join(''))}`, 'Vermenigvuldig. Zet een negatieve term tussen haakjes.'],
     [`${isq} ${EH(uit.map((x, i) => (i && !/^-/.test(x) ? '+' : '') + x).join(''))}`, 'Werk elk product uit: getallen maal getallen, letters maal letters. Tel de mintekens.']];
   const H = PV.str(PV.sort(D)); if(H!==uit.map((x, i) => (i && !/^-/.test(x) ? '+' : '') + x).join('')) L.push([`${isq} ${PH(D)}`, 'Herleid: neem de gelijksoortige termen samen en rangschik in dalende machten.']);
@@ -2091,7 +2106,8 @@ function prodBoog(row, st, save, key, f1, f2, o={}){
   const w = el('span', 'm6-bg' + (A.length > 1 ? ' onder' : '')); const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'm6-bg-svg'); svg.setAttribute('aria-hidden', 'true');
   const knop = (t, i, cls) => { const b = el('button', cls); b.type = 'button'; b.innerHTML = i ? `${/^-/.test(t) ? MIN : '+'}&nbsp;${EH(t.replace(/^-/, ''))}` : EH(t); b.setAttribute('aria-label', 'term ' + t.replace(/^-/, 'min ')); return b; };
   const haak = (L, cls) => { w.append(document.createTextNode('(')); const K = L.map((t, i) => { const b = knop(t, i, cls + (i ? ' na' : '')); w.append(b); return b; }); w.append(document.createTextNode(')')); return K; };
-  w.append(svg); const kA = haak(A, 'm6-bg-a'), kB = haak(B, 'm6-bg-b');
+  w.append(svg); const een = A.length===1;
+  const kA = een ? (() => { const k = knop(A[0], 0, 'm6-bg-a'); w.append(k, document.createTextNode(' · ')); return [k]; })() : haak(A, 'm6-bg-a'), kB = haak(B, 'm6-bg-b');
   plek.innerHTML = ''; plek.append(w);
   const tip = el('div', 'm6-bg-tip'); line.after(tip);
   const uit = el('div', 'm6-bg-uit'); if(o.stap) plek.after(uit);
@@ -2108,8 +2124,8 @@ function prodBoog(row, st, save, key, f1, f2, o={}){
     kB.forEach((b, j) => b.classList.toggle('af', !klaar() && heeft(act, j))); schrijf(); };
   const zegt = (cls, h) => { tip.className = 'm6-bg-tip' + (cls ? ' ' + cls : ''); tip.innerHTML = h; };
   const zet = (nieuw) => { row.classList.toggle('m6-bwacht', !!o.wacht && !klaar()); w.classList.toggle('klaar', klaar());
-    if(klaar()) zegt('ok', `✓ Elke term van de eerste factor gaat naar elke term van de tweede: ${n} producten.` + (o.stap ? '' : o.tus ? ' Schrijf ze op de eerste regel, met hun teken.' : ' Schrijf ze op, met hun teken.'));
-    else if(!S.length) zegt('', (o.wacht ? 'Teken eerst de boogjes. ' : 'Je mag de boogjes tekenen. ') + `Ze vertrekken bij ${EH(A[act])}. Klik op elke term van de tweede factor.`);
+    if(klaar()) zegt('ok', (een ? `✓ De eenterm gaat naar elke term tussen de haakjes: ${n} producten.` : `✓ Elke term van de eerste factor gaat naar elke term van de tweede: ${n} producten.`) + (o.stap ? '' : o.tus ? ' Schrijf ze op de eerste regel, met hun teken.' : ' Schrijf ze op, met hun teken.'));
+    else if(!S.length) zegt('', (o.wacht ? 'Teken eerst de boogjes. ' : 'Je mag de boogjes tekenen. ') + `Ze vertrekken bij ${EH(A[act])}. Klik op elke term ${een ? 'tussen de haakjes' : 'van de tweede factor'}.`);
     else if(nieuw) zegt('info', `Nu vertrekken de boogjes bij ${EH(A[act])}. Klik weer op elke term van de tweede factor.`);
     teken(); };
   kA.forEach((b, i) => b.addEventListener('click', () => { if(klaar()) return; if(af(i)){ zegt('info', `Vanuit ${EH(A[i])} staan alle boogjes er al.`); return; } act = i; zet(true); }));
@@ -2123,8 +2139,9 @@ function prodBoog(row, st, save, key, f1, f2, o={}){
 function vrijProd(b, st, save, items, o={}){
   const R = makeR(st, 'vb'); const vb = o.vb ? o.vb(R) : null;
   if(vb) stapUitleg(b, prodHoe(vb[0], vb[1]), {kop:'Voorbeeld', label:'Toon mij hoe'});
-  reeks(b, items.length, (g, i, nr) => { const [f1, f2, extra={}] = items[i]; const opg = extra.opg || `(${f1})(${f2})`, D = EX.p(opg);
-    const tus = o.tus && f2 && o.tus(i) ? termen(f1).flatMap(a => termen(f2).map(c => EX.p(`${a}*${hT(c)}`))) : null;
+  reeks(b, items.length, (g, i, nr) => { const [f1, f2, extra={}] = items[i]; const opg = extra.opg || prodOpg(f1, f2), D = EX.p(opg);
+    const txt = termen(f1).flatMap(a => termen(f2 || '').map(c => `${a}*${hT(c)}`));
+    const tus = o.tus && f2 && o.tus(i) ? Object.assign(txt.map(t => EX.p(t)), {txt}) : null;
     mQ(g, st, save, 'v' + i, { nr, html:`${EH(opg)} {{p:a,${o.knop || 'pnmeh'}}}`, check:V=>chkP(V.a, D, Object.assign({ctx: f2 ? {k:'prod', f:[f1, f2]} : null, tus}, extra.chk || {})),
       hint: o.hint || ['Vermenigvuldig elke term van de eerste factor met elke term van de tweede. Schrijf alle producten op één regel.', 'Werk elk product uit: getallen maal getallen, letters maal letters (exponenten optellen). Tel de mintekens.', 'Herleid: neem de gelijksoortige termen samen. Schrijf de uitkomst in dalende machten.'],
       sol: f2 ? prodHoe(f1, f2).map(([m]) => m).join(' ') : `${EH(opg)} ${isq} ${PH(D, extra.chk && extra.chk.dec ? {dec:true} : {})}` });
@@ -2233,6 +2250,404 @@ SEC.vv = { id:'vv', ic:'m6_vv', nav:'Veelterm maal veelterm', title:'Een veelter
   .m6-bg-tip.ok{color:var(--ok)} .m6-bg-tip.info{color:var(--accent-dark)}
   .m6-bg-tip .m6-x{font-weight:700}
   .mf .m6-boog.af{stroke:var(--accent-dark); stroke-width:1.8; opacity:.55}
+  `; const s = document.createElement('style'); s.textContent = css; document.head.append(s); })();
+/* ============================================================
+   ONDERDEEL · EENTERM MAAL VEELTERM (distributiviteit)
+   Kort: de leerlingen kennen het uit module 2. Hier op het niveau van module 6:
+   machten, breuken, twee letters, een min voor de eenterm.
+   ============================================================ */
+Object.assign(ICONS, {
+  m6_evv:'<rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M12 6v12"/><path d="M6 4c2-2 6-2 6 0M6 4c3-3 12-3 12 0" stroke-dasharray="2 2"/>'
+});
+const CHEAT_EVV = `<h3>Spiekbriefje · eenterm maal veelterm</h3><table>
+  <tr><td>werkwijze</td><td><b>1</b> vermenigvuldig de eenterm met elke term tussen de haakjes (boogjes)<br><b>2</b> werk elk product uit: getallen maal getallen, letters maal letters<br><b>3</b> rangschik in dalende machten</td></tr>
+  <tr><td>voorbeeld</td><td><div class="m4-line">${EH('-2x*(3x^2-x+4)')}</div><div class="m4-line">${isq} ${EH('-2x*3x^2+(-2x)*(-x)+(-2x)*4')}</div><div class="m4-line">${isq} ${EH('-6x^3+2x^2-8x')}</div></td></tr>
+  <tr><td>machten</td><td>hetzelfde grondtal: exponenten optellen, ${EH('x^2*x^3')} ${isq} ${EH('x^5')} en ${EH('x*x')} ${isq} ${EH('x^2')}</td></tr>
+  <tr><td>tekenregel</td><td>tel de mintekens: een even aantal geeft +, een oneven aantal geeft ${MIN}</td></tr></table>`;
+const EVV = {};
+
+/* ---------- trio-rooster: eerste maal tweede is derde ---------- */
+function trioRooster(b, st, save, id, o={}){
+  const R = makeR(st, 'rooster'); const K = 5, W = 5, H = 4, N = W*H; const qid = QID(id); if(!QZ) CLvraag(qid);
+  const s = st[id] || (st[id] = {gev:[]});
+  const ets = () => { const c = R.pick([-4, -3, -2, -1, 1, 2, 3, 4, 5]), L = R.pick(['x', 'x', 'a', 'y']), e = R.int(1, 3);
+    return EX.p((c<0 ? '-' : '') + (Math.abs(c)===1 ? '' : Math.abs(c)) + L + (e>1 ? '^' + e : '')); };
+  /* rooster maken: K trio's horizontaal (links naar rechts) of verticaal (boven naar onder), zonder overlap */
+  let G;
+  for(let poging = 0; poging < 60; poging++){ G = Array(N).fill(null); let ok = 0;
+    for(let k = 0; k < 40 && ok < K; k++){ const hor = R.f()<.6, r = R.int(0, hor ? H - 1 : H - 3), c = R.int(0, hor ? W - 3 : W - 1);
+      const cel = [0, 1, 2].map(i => hor ? r*W + c + i : (r + i)*W + c); if(cel.some(i => G[i])) continue;
+      const A = ets(), B = ets(); G[cel[0]] = A; G[cel[1]] = B; G[cel[2]] = PV.mul(A, B); ok++; }
+    if(ok===K) break; }
+  for(let i = 0; i < N; i++) if(!G[i]) G[i] = ets();
+  const box = el('div', 'q m6-trio'); b.append(box);
+  const grid = el('div', 'm6-trio-g'); grid.style.gridTemplateColumns = `repeat(${W}, minmax(0, 1fr))`; box.append(grid);
+  const fb = el('div', 'fb'), tel = el('div', 'm6-trio-tel'); box.append(tel, fb);
+  let sel = [];
+  const cellen = G.map((P, i) => { const bt = el('button', 'm6-trio-c', PH(P)); bt.type = 'button'; bt.dataset.i = i; grid.append(bt);
+    bt.addEventListener('click', () => { if(s.gev.length >= K) return; const j = sel.indexOf(i); if(j>=0) sel.splice(j, 1); else sel.push(i); fb.className = 'fb'; fb.textContent = ''; if(sel.length===3) test(); verf(); }); return bt; });
+  const kleur = k => 'k' + (k % 5);
+  function verf(){ cellen.forEach((c, i) => { c.className = 'm6-trio-c' + (sel.includes(i) ? ' sel' : ''); const k = s.gev.findIndex(t => t.includes(i)); if(k>=0) c.classList.add('gev', kleur(k)); });
+    tel.innerHTML = `Gevonden: <b>${s.gev.length}</b> van ${K} trio's` + (s.gev.length ? ': ' + s.gev.map(t => `<span class="m6-trio-t">${PH(G[t[0]])} · ${HH(G[t[1]])} ${isq} ${PH(G[t[2]])}</span>`).join(' ') : ''); }
+  function test(){ const [x, y, z] = sel.slice().sort((p, q) => p - q); sel = [];
+    const rij = Math.floor(x/W)===Math.floor(z/W) && y===x + 1 && z===x + 2, kol = y===x + W && z===x + 2*W;
+    if(!rij && !kol){ fb.className = 'fb bad'; fb.textContent = 'Een trio zijn drie vakjes naast elkaar (van links naar rechts) of onder elkaar (van boven naar onder).'; CLres(qid, false); return; }
+    if(s.gev.some(t => t.join()===[x, y, z].join())){ fb.className = 'fb info'; fb.textContent = 'Dat trio had je al.'; return; }
+    const P = PV.mul(G[x], G[y]);
+    if(!PV.eq(P, G[z])){ fb.className = 'fb bad'; fb.innerHTML = `${PH(G[x])} · ${HH(G[y])} ${isq} ${PH(P)}, niet ${PH(G[z])}. Zoek verder.`; return; }
+    s.gev.push([x, y, z]); save();
+    if(s.gev.length >= K){ fb.className = 'fb ok'; fb.innerHTML = `✅ Knap! Je vond ${K} trio's. Getallen maal getallen, letters maal letters: de exponenten tel je op.`; CLres(qid, true); }
+    else { fb.className = 'fb ok'; fb.innerHTML = `✓ ${PH(G[x])} · ${HH(G[y])} ${isq} ${PH(G[z])}. Zoek er nog ${K - s.gev.length}.`; } }
+  verf();
+}
+EVV.trio = { title:'Zoek de trio\'s', lvl:1,
+  instr:'In het rooster zitten trio\'s: drie vakjes naast elkaar of onder elkaar, waarbij het eerste maal het tweede het derde geeft. Klik op de drie vakjes van een trio. Zoek er vijf.',
+  build(b, st, save){ trioRooster(b, st, save, 'r'); } };
+
+/* ---------- het rechthoekmodel ---------- */
+function rechtEvvSvg(k, m, q, L, stap, t){
+  const x0 = 70, y0 = 46, X = 70 + 40*m, Q2 = 10 + 14*q, Hh = 40*k + 30, Wd = X + Q2, xs = x0 + X;
+  const it = `<tspan font-style="italic">${L}</tspan>`, kx = (k===1 ? '' : k) + it; let o = '';
+  if(stap===0) o += `<rect class="tegel" x="${x0}" y="${y0}" width="${Wd}" height="${Hh}" rx="2"/>`;
+  else { const op = stap===1 ? t : 1;
+    o += `<rect class="tegel" x="${x0}" y="${y0}" width="${X}" height="${Hh}"/><rect class="tegel b" x="${xs}" y="${y0}" width="${Q2}" height="${Hh}"/>`;
+    o += `<path class="m6-snij" d="M${xs} ${y0} v${fx(Hh*(stap===1 ? t : 1))}"/>`;
+    o += `<g opacity="${fx(stap>=2 ? (stap===2 ? t : 1) : 0)}">` + sT(x0 + X/2, y0 + Hh/2, sX(PV.str(EX.p(`${k}${L}*${m}${L}`))), 't big') + sT(xs + Q2/2, y0 + Hh/2, sX(PV.str(EX.p(`${k}${L}*${q}`))), 't') + '</g>'; }
+  if(stap===0){ o += `<path class="as" d="M${x0} ${y0-8} v-6 H${x0+Wd} v6"/>` + sT(x0 + Wd/2, y0 - 26, `${m===1 ? '' : m}${it} + ${q}`, 't big'); }
+  else o += sT(x0 + X/2, y0 - 16, `${m===1 ? '' : m}${it}`, 't big') + sT(xs + Q2/2, y0 - 16, String(q), 't big');
+  o += `<path class="as" d="M${x0-8} ${y0} h-6 V${y0+Hh} h6"/>` + sT(x0 - 22, y0 + Hh/2, kx, 't big', 'end');
+  if(stap>=3) o += `<g opacity="${fx(stap===3 ? t : 1)}">` + sT(x0 + Wd/2, y0 + Hh + 34, `${sX(`${k}${L}`)} · (${sX(`${m}${L}+${q}`)}) = ${sX(PV.str(EX.p(`${k}${L}*(${m}${L}+${q})`)))}`, 't big') + '</g>';
+  return o;
+}
+EVV.recht = { title:'Het rechthoekmodel', lvl:1,
+  instr:'Een rechthoek met breedte een eenterm en lengte een tweeterm. Bekijk de stappen links en vul dan in.',
+  build(b, st, save){
+    const R = makeR(st); const k = R.pick([2, 3]), m = R.pick([1, 2, 3]), q = R.int(2, 6), L = R.pick(['x', 'a']);
+    const f1 = k + L, f2 = som(trm(m, L), trm(q)), opg = `${f1}*(${f2})`, D = EX.p(opg);
+    const wrap = el('div', 'm4-naast'); b.append(wrap); const l = el('div'), r = el('div'); wrap.append(l, r);
+    stepFig(l, { W:380, H:46 + 40*k + 30 + 50, maxw:380, alt:'rechthoek verdeeld in twee stukken', steps:[
+      {cap:`De oppervlakte van de rechthoek is breedte maal lengte: ${EH(opg)}.`, draw:t=>rechtEvvSvg(k, m, q, L, 0, t)},
+      {cap:`Verdeel de lengte in ${EH(trm(m, L).slice(1))} en ${q}. Zo krijg je twee rechthoeken.`, draw:t=>rechtEvvSvg(k, m, q, L, 1, t)},
+      {cap:`De twee stukken: ${EH(`${f1}*${trm(m, L).slice(1)}`)} ${isq} ${PH(EX.p(`${f1}*${trm(m, L).slice(1)}`))} en ${EH(`${f1}*${q}`)} ${isq} ${PH(EX.p(`${f1}*${q}`))}.`, draw:t=>rechtEvvSvg(k, m, q, L, 2, t)},
+      {cap:`Samen: ${EH(opg)} ${isq} ${PH(D)}. Elke term tussen de haakjes wordt vermenigvuldigd met ${EH(f1)}.`, draw:t=>rechtEvvSvg(k, m, q, L, 3, t)}] });
+    const g = el('div', 'm4-items een'); r.append(g);
+    mQ(g, st, save, 'd', { nr:'a)', html:`<span class="txt">De oppervlakte van elk stuk:</span> <table class="m6-rt"><tr><th></th><th>${EH(trm(m, L).slice(1))}</th><th>${q}</th></tr><tr><th>${EH(f1)}</th><td>{{t:a}}</td><td>{{t:b}}</td></tr></table>`,
+      check:V=>allOf([['a', chkT(V.a, EX.p(`${f1}*${trm(m, L).slice(1)}`), [[EX.p(`${k + m}${L}`), `${EH(f1)} · ${EH(trm(m, L).slice(1))}: vermenigvuldig, tel niet op.`]])], ['b', chkT(V.b, EX.p(`${f1}*${q}`))]]),
+      sol:`${PH(EX.p(`${f1}*${trm(m, L).slice(1)}`))} en ${PH(EX.p(`${f1}*${q}`))}` });
+    const g2 = el('div', 'm4-items een'); r.append(g2);
+    mQ(g2, st, save, 's', { nr:'b)', html:`<span class="txt">Werk uit:</span> ${EH(opg)} ${isq} {{p:a,pnme1}}`,
+      check:V=>chkP(V.a, D, {ctx:{k:'prod', f:[f1, f2]}, fout:[[EX.p(`${f1}*${trm(m, L).slice(1)}+${q}`), `Je vergat ${q} te vermenigvuldigen met ${EH(f1)}.`]]}),
+      sol:`${EH(opg)} ${isq} ${PH(D)}` });
+  } };
+
+/* ---------- boogjes ---------- */
+EVV.boog = { title:'Boogjes: de eenterm maal elke term', lvl:1,
+  instr:'Teken eerst de boogjes: klik op elke term tussen de haakjes. Werk dan uit. Bij a) en b) schrijven de boogjes de producten; vanaf c) schrijf je ze zelf op de eerste regel.',
+  build(b, st, save){
+    const R = makeR(st); const L = R.shuffle(['x', 'a', 'y', 'p']);
+    const items = [[trm(R.int(2, 5), L[0]).slice(1), som(trm(R.int(2, 4), L[0]), trm(R.int(1, 9)))],
+      [trm(-R.int(2, 4), L[1]), som(trm(1, L[1]), trm(-R.int(2, 8)))],
+      [trm(R.int(2, 4), L[2]).slice(1), som(trm(1, L[2] + '^2'), trm(-R.int(2, 5), L[2]), trm(R.int(1, 6)))],
+      [trm(-1, L[3]), som(trm(R.int(2, 7)), trm(-R.int(2, 5), L[3]))]];
+    vrijProd(b, st, save, items, {boog:i => ({wacht:true, stap:i < 2}), tus:i => i >= 2,
+      hint:['Vermenigvuldig de eenterm met elke term tussen de haakjes. Neem het teken van elke term mee.', 'Getallen maal getallen, letters maal letters: ' + EH('x*x') + ' ' + isq + ' ' + EH('x^2') + '. Tel de mintekens.', 'Rangschik de uitkomst in dalende machten.']});
+  } };
+
+/* ---------- werk uit en rangschik ---------- */
+EVV.rang = { title:'Werk uit en rangschik', lvl:2,
+  instr:'Werk uit. Rangschik de uitkomst in dalende machten: eerst de hoogste exponent.',
+  build(b, st, save){
+    const R = makeR(st); const c = () => R.int(2, 5), n = () => nz(R, -6, 6);
+    const items = R.shuffle([
+      [trm(c(), 'x^2').slice(1), som(trm(c(), 'x^3'), trm(-c(), 'x'), trm(n())), {chk:{rang:true}}],
+      [trm(-c(), 'a'), som(trm(n(), 'a^2'), trm(-c(), 'a^4'), trm(R.int(1, 7))), {chk:{rang:true}}],
+      [trm(c(), 'y^3').slice(1), som(trm(R.int(1, 6)), trm(-c(), 'y'), trm(1, 'y^2')), {chk:{rang:true}}],
+      [trm(-1, 'x^2'), som(trm(R.int(2, 6), 'x'), trm(-1, 'x^3'), trm(-R.int(2, 9))), {chk:{rang:true}}]]);
+    vrijProd(b, st, save, items, {vb:R2 => [trm(R2.int(2, 4), 'x^2').slice(1), som(trm(R2.int(2, 5)), trm(-R2.int(2, 4), 'x^3'), trm(1, 'x'))],
+      hint:['Vermenigvuldig de eenterm met elke term. Exponenten van dezelfde letter tel je op.', 'Rangschik: zet de term met de hoogste exponent vooraan.']});
+  } };
+
+/* ---------- twee letters, breuken en kommagetallen ---------- */
+EVV.brk = { title:'Twee letters, breuken en kommagetallen', lvl:2,
+  instr:'Werk uit. Zet de letters in elke term alfabetisch. Een breuk maak je met <b>/</b> of met de breukknop; vereenvoudig breuken.',
+  build(b, st, save){
+    const R = makeR(st); const k = R.int(2, 5), q = R.pick([2, 3, 4]);
+    const items = [[trm(-R.int(2, 4), 'ab'), som(trm(R.int(2, 5), 'a'), trm(-1, 'b^2'))],
+      [`${R.pick([2, 3])}/${R.pick([5, 7])}a^2`, som(trm(R.pick([5, 10]), 'ab'), trm(-R.int(2, 4), 'a'))],
+      ['0,25x', som(trm(4*k, 'x^2'), trm(-2*q, 'x'), trm(R.pick([2, 6, 10]))), {chk:{dec:true}}],
+      [trm(R.int(2, 4), 'x^2y').slice(1), som(trm(R.int(2, 5), 'x'), trm(-R.int(2, 6), 'xy^2'))]];
+    vrijProd(b, st, save, items, {knop:'pnmehb'});
+  } };
+
+/* ---------- som van producten ---------- */
+EVV.somp = { title:'Uitwerken en herleiden', lvl:2,
+  instr:'Werk elk product uit en herleid: neem de gelijksoortige termen samen. Een min voor een product verandert het teken van elke term van dat product.',
+  build(b, st, save){
+    const R = makeR(st); const n = () => R.int(2, 6);
+    const items = [[`${n()}x*(x-${n()})-${n()}x*(x+${n()})`], [`${n()}y^2*(${n()}y^3+${n()}y^2)-${n()}y*(-${n()}y^3)`], [`a*(a+${n()}b)-b*(${n()}a-b)`]];
+    vrijProd(b, st, save, items.map(([o]) => ['', '', {opg:o}]), {hint:['Werk het eerste product uit.', 'Werk het tweede product uit. Let op het teken voor de eenterm.', 'Neem de gelijksoortige termen samen en rangschik.']});
+  } };
+
+/* ---------- meerkeuze met klassieke fouten ---------- */
+EVV.mk = { title:'Kies de juiste uitkomst', lvl:2,
+  instr:'Welke uitkomst is juist? De andere uitkomsten bevatten een fout die vaak gemaakt wordt.',
+  build(b, st, save){
+    const R = makeR(st); const g = el('div', 'm4-items een'); b.append(g);
+    const it = [[trm(R.int(2, 5), 'x').slice(1), som(trm(R.int(2, 4), 'x'), trm(-R.int(2, 7)))], [trm(-R.int(2, 4), 'a'), som(trm(1, 'a^2'), trm(-R.int(2, 6)))], [trm(R.int(2, 3), 'y^2').slice(1), som(trm(R.int(2, 5), 'y^3'), trm(R.int(2, 6), 'y'))]];
+    it.forEach(([f1, f2], i) => { const D = EX.p(`${f1}*(${f2})`), A = EX.p(f1), a = A[0], T = termen(f2).map(x => EX.p(x));
+      /* klassieke fouten: de tweede term niet vermenigvuldigd, het teken van het tweede product fout, de letter van de eenterm vergeten bij het tweede product, exponenten vermenigvuldigd */
+      const opts0 = [D, PV.add(PV.mul(A, T[0]), T[1]), PV.sub(PV.mul(A, T[0]), PV.mul(A, T[1]))];
+      const mulE = PV.norm(T.map(P => { const t = P[0], L = [...new Set([...Object.keys(a.v), ...Object.keys(t.v)])];
+        return PV.T(qMul(a.c, t.c), Object.fromEntries(L.map(l => [l, a.v[l] && t.v[l] ? EXP.n(a.v[l].k*t.v[l].k) : (a.v[l] || t.v[l])]))); }));
+      opts0.push(mulE.length===D.length && !PV.eq(mulE, D) ? mulE : PV.add(PV.mul(A, T[0]), PV.mul(PV.c(a.c), T[1])));
+      const gezien = new Set(); const opts = opts0.map((p, k) => [k ? 'f' + k : 'j', PH(PV.sort(p))]).filter(([, h]) => { if(gezien.has(h)) return false; gezien.add(h); return true; });
+      const row = el('div', 'm4-wn'); g.append(row);
+      qChoice(row, st, save, 'm' + i, { nr:'abc'[i] + ')', html:`<span class="m4-line" style="display:inline-flex">${EH(`${f1}*(${f2})`)} ${isq} …</span>`, opts:R.shuffle(opts).map(([v, l]) => [v, `<span class="m4-line">${l}</span>`]), ans:'j',
+        why:`${prodHoe(f1, f2).slice(1).map(([m]) => m).join(' ')}`, whyBad:'Vermenigvuldig de eenterm met <b>elke</b> term, met zijn teken. Bij machten met hetzelfde grondtal tel je de exponenten op.' }); });
+  } };
+
+/* ---------- verdieping ---------- */
+EVV.aanv = { title:'Vul aan zodat het klopt', lvl:3,
+  instr:'Welke eenterm of term moet in het vakje staan? Reken na door de linkerkant uit te werken.',
+  build(b, st, save){
+    const R = makeR(st); const g = el('div', 'm4-items een'); b.append(g);
+    const k = R.int(2, 4), m = R.int(2, 5), n = R.int(2, 6);
+    aanvQ(g, st, save, 'a0', 'a)', `{{t:u}} · (${EH(`${m}x-${n}`)}) ${isq} ${PH(EX.p(`${k}x^2*(${m}x-${n})`))}`, ['u'], ([u]) => [PV.mul(u, EX.p(`${m}x-${n}`)), EX.p(`${k}x^2*(${m}x-${n})`)], [`${k}x^2`],
+      ['Welke eenterm geeft maal ' + EH(m + 'x') + ' de eerste term van de uitkomst?']);
+    const p = R.int(2, 4), q = R.int(2, 5), r2 = R.int(2, 5);
+    aanvQ(g, st, save, 'a1', 'b)', `${EH(p + 'a')} · ({{t:u}} ${MIN} {{t:w}}) ${isq} ${PH(EX.p(`${p}a*(${q}a^2-${r2}b)`))}`, ['u', 'w'], ([u, w]) => [PV.mul(EX.p(p + 'a'), PV.sub(u, w)), EX.p(`${p}a*(${q}a^2-${r2}b)`)], [`${q}a^2`, `${r2}b`],
+      ['Deel elke term van de uitkomst door ' + EH(p + 'a') + '.']);
+    const s2 = R.int(2, 6);
+    aanvQ(g, st, save, 'a2', 'c)', `${EH('-x^2')} · (${EH('x')} ${MIN} {{t:u}}) ${isq} ${PH(EX.p(`-x^2*(x-${s2})`))}`, ['u'], ([u]) => [PV.mul(EX.p('-x^2'), PV.sub(EX.p('x'), u)), EX.p(`-x^2*(x-${s2})`)], [String(s2)],
+      ['Let op de mintekens: ' + EH('-x^2') + ' maal het vakje met een min ervoor geeft de laatste term.']);
+  } };
+EVV.lexp = { title:'Letters in de exponent', lvl:3,
+  instr:'Werk uit. De exponenten zijn nu uitdrukkingen met een letter: tel ze op zoals gewoonlijk, bijvoorbeeld <i>x</i><sup><i>n</i></sup> · <i>x</i><sup>2</sup> = <i>x</i><sup><i>n</i>+2</sup>. Een exponent met een letter typ je met <b>^</b> en dan de letter, bijvoorbeeld <b>x^n+2</b>. Met → of met de knop + of − ga je uit de exponent.',
+  build(b, st, save){
+    const R = makeR(st); const k = R.int(2, 5), c = R.int(2, 4);
+    const items = [['x^{n}', `x^{n+1}-${k}x`], [`${c}a^{2p}`, `a^{p}+3a^{2}`], ['-y^{n+1}', `y^{n}-y^{n-1}`]];
+    vrijProd(b, st, save, items, {knop:'pnmehl', hint:['Vermenigvuldig de eenterm met elke term.', 'Hetzelfde grondtal: tel de exponenten op, ook als er een letter in staat: (<i>n</i> + 1) + <i>n</i> = 2<i>n</i> + 1.']});
+  } };
+
+SEC.evv = { id:'evv', ic:'m6_evv', nav:'Eenterm maal veelterm', title:'Een eenterm vermenigvuldigen met een veelterm',
+  tip:'Vermenigvuldig de eenterm met <b>elke</b> term tussen de haakjes: teken de boogjes. Getallen maal getallen, letters maal letters (exponenten optellen). Typ <b>x^2</b> voor <i>x</i><sup>2</sup>.',
+  cheat:CHEAT_EVV, cards:[EVV.trio, EVV.recht, EVV.boog, EVV.rang, EVV.brk, EVV.somp, EVV.mk, EVV.aanv, EVV.lexp] };
+(function(){ const css = `
+  .m6-trio{display:flex; flex-direction:column; gap:.6rem}
+  .m6-trio-g{display:grid; gap:.4rem; max-width:34rem}
+  .m6-trio-c{font:inherit; font-size:1.25rem; font-weight:700; padding:.55rem .3rem; border:2px solid var(--accent-soft); border-radius:.6rem; background:var(--card); color:var(--ink); cursor:pointer; min-height:3rem; white-space:nowrap; min-width:0}
+  .m6-trio-c.gev{color:#1d3b3c}
+  @media (max-width:560px){ .m6-trio-c{font-size:clamp(.8rem, 3.6vw, 1.05rem); padding:.45rem .05rem; min-height:2.6rem} .m6-trio-g{gap:.3rem} }
+  .m6-trio-c:hover{border-color:var(--accent)}
+  .m6-trio-c.sel{border-color:var(--orange); background:var(--or-soft)}
+  .m6-trio-c.gev.k0{background:#dff5f6; border-color:#3bc1c5} .m6-trio-c.gev.k1{background:#fff1d6; border-color:#fcaf17}
+  .m6-trio-c.gev.k2{background:#e8f0fd; border-color:#7aa7ea} .m6-trio-c.gev.k3{background:#f3e8fb; border-color:#b48ae0} .m6-trio-c.gev.k4{background:#e6f6e6; border-color:#6cc26c}
+  .m6-trio-c.gev.sel{border-color:var(--orange); background:var(--or-soft)}
+  .m6-trio-tel{color:var(--ink-soft); line-height:1.9} .m6-trio-t{display:inline-flex; gap:.25rem; align-items:baseline; margin-right:.9rem; color:var(--ink); font-weight:700}
+  `; const s = document.createElement('style'); s.textContent = css; document.head.append(s); })();
+/* ============================================================
+   ONDERDEEL · OPPERVLAKTE EN VOLUME
+   Handboek: verwerking 2 (rechthoek, parallellogram, ruit) en 4 (grondvlak en volume van een balk),
+   toetsen: oppervlakte en omtrek van een samengestelde figuur, parallellogram met de schuine zijde als afleider.
+   Figuren niet op schaal. Een rechte hoek krijgt altijd een kleine losse L in de hoek.
+   ============================================================ */
+Object.assign(ICONS, {
+  m6_opp:'<path d="M3 19l4-12h14l-4 12z"/><path d="M7 7v12" stroke-dasharray="2 2"/>'
+});
+const CHEAT_OPP = `<h3>Spiekbriefje · oppervlakte en volume</h3><table>
+  <tr><td>rechthoek</td><td>oppervlakte = lengte · breedte<br>omtrek = 2 · lengte + 2 · breedte</td></tr>
+  <tr><td>parallellogram</td><td>oppervlakte = basis · hoogte (de hoogte staat loodrecht op de basis, niet de schuine zijde)</td></tr>
+  <tr><td>driehoek</td><td>oppervlakte = basis · hoogte : 2</td></tr>
+  <tr><td>ruit</td><td>oppervlakte = grote diagonaal · kleine diagonaal : 2</td></tr>
+  <tr><td>balk</td><td>oppervlakte grondvlak = lengte · breedte<br>volume = oppervlakte grondvlak · hoogte</td></tr>
+  <tr><td>delen door 2</td><td>deel eerst één factor door 2: ${EH('(8x-1)*4x')} : 2 ${isq} ${EH('(8x-1)*2x')}</td></tr></table>`;
+const OPP = {};
+
+/* ---------- tekenhulp ---------- */
+/* rechte hoek: kleine losse L, hoekpunt v, eerste been in richting a0 (graden, tegenwijzerzin), tweede been in richting a0 + 90 */
+function rhoek(v, a0, g=4, q=11){ const e = a => ({x:Math.cos(a*Math.PI/180), y:-Math.sin(a*Math.PI/180)}); const e1 = e(a0), e2 = e(a0 + 90);
+  const c = {x:v.x + g*(e1.x + e2.x), y:v.y + g*(e1.y + e2.y)}, p1 = {x:c.x + q*e2.x, y:c.y + q*e2.y}, p2 = {x:c.x + q*e1.x, y:c.y + q*e1.y};
+  return `<polyline class="rh" points="${fx(p1.x)},${fx(p1.y)} ${fx(c.x)},${fx(c.y)} ${fx(p2.x)},${fx(p2.y)}"/>`; }
+/* een uitdrukking netjes (dalende machten) als svg-tekst */
+const sN = s => sX(PV.str(PV.sort(EX.p(s))));
+/* maatlijn met label: horizontaal onder of boven, verticaal links of rechts */
+const maatH = (x1, x2, y, s, onder=true) => `<path class="as" d="M${x1} ${y + (onder ? -6 : 6)} v${onder ? 6 : -6} H${x2} v${onder ? -6 : 6}"/>` + sT((x1 + x2)/2, y + (onder ? 16 : -16), s, 't big');
+const maatV = (y1, y2, x, s, links=true) => `<path class="as" d="M${x + (links ? 6 : -6)} ${y1} h${links ? -6 : 6} V${y2} h${links ? 6 : -6}"/>` + sT(x + (links ? -10 : 10), (y1 + y2)/2, s, 't big', links ? 'end' : 'start');
+const figuur = (l, W, H, inner, alt) => { const d = el('div', 'm6-fig'); d.innerHTML = svgWrap(W, H, inner, {alt, maxw:W}) + '<div class="m6-fig-nb">De figuur is niet op schaal.</div>'; l.append(d); };
+const vq = (g, st, save, id, nr, tekst, D, o={}) => mQ(g, st, save, id, { nr, html:`<span class="txt">${tekst}</span> {{p:a,${o.knop || 'pnmeh'}}}`,
+  check:V=>chkP(V.a, D, Object.assign({}, o.chk || {})), hint:o.hint, sol:o.sol || `${PH(PV.sort(D))}` });
+
+/* ---------- rechthoek: oppervlakte en omtrek ---------- */
+function rechthoekSvg(l, br){ const x0 = 90, y0 = 14, W = 230, H = 120;
+  return `<rect class="tegel" x="${x0}" y="${y0}" width="${W}" height="${H}"/>` + rhoek({x:x0, y:y0 + H}, 0)
+    + maatH(x0, x0 + W, y0 + H + 12, sN(l)) + maatV(y0, y0 + H, x0 - 12, sN(br)); }
+OPP.recht = { title:'Rechthoek: oppervlakte en omtrek', lvl:1,
+  instr:'Schrijf eerst het product (of de som) op, werk dan uit en herleid. Schrijf elke tussenstap op een nieuwe regel met <b>=</b>.',
+  build(b, st, save){
+    const R = makeR(st); const a = R.int(2, 4), p = R.int(1, 7), q = R.int(2, 6);
+    const l = `${a}x+${p}`, br = `x+${q}`, A = EX.p(`(${l})(${br})`), O = EX.p(`2*(${l})+2*(${br})`);
+    const wrap = el('div', 'm4-naast'); b.append(wrap); const L = el('div'), r = el('div'); wrap.append(L, r);
+    figuur(L, 340, 176, rechthoekSvg(l, br), 'rechthoek met lengte en breedte');
+    const g = el('div', 'm4-items een'); r.append(g);
+    vq(g, st, save, 'a', 'a)', 'Oppervlakte:', A, { chk:{ctx:{k:'prod', f:[l, br]}, fout:[[O, 'Dat is de omtrek. De oppervlakte is lengte <b>maal</b> breedte.']]},
+      hint:['Oppervlakte = lengte · breedte: ' + EH(`(${l})(${br})`) + '.', 'Elke term van de eerste factor maal elke term van de tweede: vier producten. Herleid daarna.'],
+      sol:prodHoe(l, br).map(([m]) => m).join(' ') });
+    vq(g, st, save, 'o', 'b)', 'Omtrek:', O, { chk:{fout:[[EX.p(`${l}+${br}`), 'Dat is de helft van de omtrek: een rechthoek heeft twee lengtes en twee breedtes.'], [A, 'Dat is de oppervlakte. De omtrek is de som van de vier zijden.']]},
+      hint:['Omtrek = 2 · lengte + 2 · breedte: ' + EH(`2*(${l})+2*(${br})`) + '.', 'Werk de haakjes weg en neem de gelijksoortige termen samen.'],
+      sol:`${EH(`2*(${l})+2*(${br})`)} ${isq} ${PH(PV.sort(O))}` });
+  } };
+
+/* ---------- parallellogram: de hoogte, niet de schuine zijde ---------- */
+function paraSvg(bs, h, s){ const x0 = 110, y0 = 18, y1 = 138, B = 190, S = 64;
+  return `<polygon class="tegel" points="${x0},${y1} ${x0 + B},${y1} ${x0 + B + S},${y0} ${x0 + S},${y0}"/>`
+    + `<path class="m6-hl" d="M${x0 + S} ${y0} V${y1}"/>` + rhoek({x:x0 + S, y:y1}, 0)
+    + sT(x0 + B/2, y1 + 20, sN(bs), 't big') + sT(x0 + S + 10, (y0 + y1)/2 - 6, sN(h), 't big', 'start') + sT(x0 + S/2 - 12, (y0 + y1)/2, sN(s), 't big', 'end'); }
+OPP.para = { title:'Parallellogram', lvl:1,
+  instr:'Oppervlakte parallellogram = basis · hoogte. De hoogte is de stippellijn: ze staat loodrecht op de basis (zie het teken ∟). De schuine zijde heb je niet nodig.',
+  build(b, st, save){
+    const R = makeR(st); const a = R.int(2, 5), p = R.int(1, 6), c = R.int(2, 4), m = R.int(1, 5);
+    const bs = `${a}x+${p}`, h = `${c}x`, s = `${c}x+${m}`, A = EX.p(`${h}*(${bs})`);
+    const wrap = el('div', 'm4-naast'); b.append(wrap); const L = el('div'), r = el('div'); wrap.append(L, r);
+    figuur(L, 380, 174, paraSvg(bs, h, s), 'parallellogram met basis, hoogte en schuine zijde');
+    const g = el('div', 'm4-items een'); r.append(g);
+    vq(g, st, save, 'a', 'a)', 'Oppervlakte:', A, { chk:{ctx:{k:'prod', f:[h, bs]}, fout:[[EX.p(`(${s})(${bs})`), 'Je rekende met de schuine zijde. Gebruik de <b>hoogte</b>: die staat loodrecht op de basis.'], [EX.p(`1/2*${h}*(${bs})`), 'Je deelde door 2. Dat doe je bij een driehoek, niet bij een parallellogram.']]},
+      hint:['Basis · hoogte: ' + EH(`${h}*(${bs})`) + '.', 'Vermenigvuldig de eenterm met elke term van de basis.'],
+      sol:`${EH(`${h}*(${bs})`)} ${isq} ${PH(PV.sort(A))}` });
+    const k = R.int(2, 5);
+    const g2 = el('div', 'm4-items een'); r.append(g2);
+    const waarde = A.reduce((s, t) => s + t.c.n/t.c.d*Math.pow(k, t.v.x ? t.v.x.k : 0), 0);
+    vq(g2, st, save, 'x', 'b)', `Oppervlakte als <i>x</i> = ${k}:`, PV.c(waarde), {knop:'pnm1',
+      hint:['Vul ' + k + ' in voor <i>x</i> in je uitkomst van a).', 'Let op: ' + EH('x^2') + ' wordt ' + k + ' · ' + k + '.'] });
+  } };
+
+/* ---------- ruit en driehoek: delen door 2 ---------- */
+function ruitSvg(D, d){ const cx = 160, cy = 92, hx = 120, hy = 66;
+  return `<polygon class="tegel" points="${cx - hx},${cy} ${cx},${cy - hy} ${cx + hx},${cy} ${cx},${cy + hy}"/>`
+    + `<path class="m6-hl" d="M${cx - hx} ${cy} H${cx + hx} M${cx} ${cy - hy} V${cy + hy}"/>` + rhoek({x:cx, y:cy}, 0)
+    + maatH(cx - hx, cx + hx, cy + hy + 12, sN(D)) + maatV(cy - hy, cy + hy, cx + hx + 14, sN(d), false); }
+function driehSvg(bs, h){ const x0 = 30, y1 = 140, B = 260, tx = x0 + 90, y0 = 18;
+  return `<polygon class="tegel" points="${x0},${y1} ${x0 + B},${y1} ${tx},${y0}"/>` + `<path class="m6-hl" d="M${tx} ${y0} V${y1}"/>` + rhoek({x:tx, y:y1}, 0)
+    + sT(x0 + B/2, y1 + 20, sN(bs), 't big') + sT(tx + 10, (y0 + y1)/2 + 14, sN(h), 't big', 'start'); }
+OPP.ruit = { title:'Ruit en driehoek', lvl:1,
+  instr:'Bij een ruit en een driehoek deel je door 2. Tip: deel eerst de factor met een even getal door 2, dan vermenigvuldig je zonder breuken.',
+  build(b, st, save){
+    const R = makeR(st); const a = R.int(3, 9), p = R.int(1, 5), c = R.int(1, 4)*2;
+    const D = `${a}x-${p}`, d = `${c}x`, A = EX.p(`${c/2}x*(${D})`);
+    const bs = `${R.int(2, 6)}x+${R.int(1, 7)}`, hc = R.int(1, 4)*2, h = `${hc}x`, B = EX.p(`${hc/2}x*(${bs})`);
+    const w1 = el('div', 'm4-naast'); b.append(w1); const L1 = el('div'), r1 = el('div'); w1.append(L1, r1);
+    figuur(L1, 340, 196, ruitSvg(D, d), 'ruit met twee diagonalen');
+    const g = el('div', 'm4-items een'); r1.append(g);
+    vq(g, st, save, 'r', 'a)', 'Oppervlakte van de ruit:', A, { chk:{fout:[[EX.p(`${d}*(${D})`), 'Je vergat te delen door 2. De ruit is de helft van de rechthoek rond de ruit.']]},
+      hint:['Oppervlakte ruit = diagonaal · diagonaal : 2.', `Deel eerst ${EH(d)} door 2: dat geeft ${EH(`${c/2}x`)}. Reken dan ${EH(`${c/2}x*(${D})`)}.`],
+      sol:`${EH(`(${D})*${d}`)} : 2 ${isq} ${EH(`${c/2}x*(${D})`)} ${isq} ${PH(PV.sort(A))}` });
+    const w2 = el('div', 'm4-naast'); b.append(w2); const L2 = el('div'), r2 = el('div'); w2.append(L2, r2);
+    figuur(L2, 320, 176, driehSvg(bs, h), 'driehoek met basis en hoogte');
+    const g2 = el('div', 'm4-items een'); r2.append(g2);
+    vq(g2, st, save, 'd', 'b)', 'Oppervlakte van de driehoek:', B, { chk:{fout:[[EX.p(`${h}*(${bs})`), 'Je vergat te delen door 2. Een driehoek is de helft van een parallellogram.']]},
+      hint:['Oppervlakte driehoek = basis · hoogte : 2.', `Deel eerst ${EH(h)} door 2: dat geeft ${EH(`${hc/2}x`)}.`],
+      sol:`${EH(`(${bs})*${h}`)} : 2 ${isq} ${EH(`${hc/2}x*(${bs})`)} ${isq} ${PH(PV.sort(B))}` });
+  } };
+
+/* ---------- samengestelde figuur ---------- */
+function lVormSvg(W, h1, w2, H){ const x0 = 96, y0 = 44, X = 236, Y = 150, xs = x0 + 112, ys = y0 + 62;
+  return `<polygon class="tegel" points="${x0},${y0} ${xs},${y0} ${xs},${ys} ${x0 + X},${ys} ${x0 + X},${y0 + Y} ${x0},${y0 + Y}"/>` + rhoek({x:x0, y:y0 + Y}, 0)
+    + maatH(x0, xs, y0 - 10, sN(w2), false) + maatH(x0, x0 + X, y0 + Y + 12, sN(W)) + maatV(y0, y0 + Y, x0 - 12, sN(H)) + maatV(ys, y0 + Y, x0 + X + 12, sN(h1), false); }
+OPP.samen = { title:'Samengestelde figuur', lvl:2,
+  instr:'Alle hoeken zijn recht. Verdeel de figuur in twee rechthoeken voor de oppervlakte. Voor de omtrek tel je alle zijden op: zoek eerst de lengte van de zijden zonder maat.',
+  build(b, st, save){
+    const R = makeR(st); const a = R.int(2, 4), p = R.int(3, 8), d = R.int(1, p - 1), c = R.int(1, 6), e = R.int(1, 3);
+    const W = `${a}x+${p}`, w2 = `x+${d}`, h1 = `x+${c}`, h2 = `${e}x`, H = `${e + 1}x+${c}`;
+    const A = EX.p(`(${W})(${h1})+${h2}*(${w2})`), O = EX.p(`2*(${W})+2*(${H})`);
+    const wrap = el('div', 'm4-naast'); b.append(wrap); const L = el('div'), r = el('div'); wrap.append(L, r);
+    figuur(L, 410, 236, lVormSvg(W, h1, w2, H), 'samengestelde figuur van twee rechthoeken');
+    const g = el('div', 'm4-items een'); r.append(g);
+    vq(g, st, save, 'a', 'a)', 'Oppervlakte:', A, { chk:{fout:[[EX.p(`(${W})(${H})`), 'Dat is de oppervlakte van de hele rechthoek rond de figuur. Rechtsboven ontbreekt een stuk.'], [O, 'Dat is de omtrek.']]},
+      hint:[`Knip de figuur horizontaal in twee: onderaan een rechthoek van ${EH(W)} op ${EH(h1)}.`, `Bovenaan blijft een rechthoek over van ${EH(w2)} breed. Hoe hoog? ${EH(H)} ${MIN} (${EH(h1)}) ${isq} ${EH(h2)}.`, `Tel op: ${EH(`(${W})(${h1})+${h2}*(${w2})`)}.`],
+      sol:`${EH(`(${W})(${h1})+${h2}*(${w2})`)} ${isq} ${PH(PV.sort(A))}` });
+    vq(g, st, save, 'o', 'b)', 'Omtrek:', O, { chk:{fout:[[EX.p(`${W}+${H}+${w2}+${h1}`), 'Je telde enkel de vier zijden met een maat op. Er zijn zes zijden.'], [EX.p(`${W}+${H}`), 'Dat is de helft van de omtrek.']]},
+      hint:['De figuur heeft zes zijden. De twee zijden zonder maat zijn samen even lang als ... ?', `De twee horizontale zijden bovenaan zijn samen even lang als de onderkant (${EH(W)}). De twee verticale zijden rechts zijn samen even lang als de linkerkant (${EH(H)}).`, `Omtrek = ${EH(`2*(${W})+2*(${H})`)}.`],
+      sol:`${EH(`2*(${W})+2*(${H})`)} ${isq} ${PH(PV.sort(O))}` });
+  } };
+
+/* ---------- balk: grondvlak en volume ---------- */
+function balkSvg(l, br, h){ const x0 = 70, y1 = 186, L = 200, Hh = 104, dx = 70, dy = 46;
+  const P = (x, y) => `${x},${y}`;
+  return `<polygon class="m6-gv" points="${P(x0, y1)} ${P(x0 + L, y1)} ${P(x0 + L + dx, y1 - dy)} ${P(x0 + dx, y1 - dy)}"/>`
+    + `<path class="m6-hl" d="M${x0 + dx} ${y1 - dy} L${x0} ${y1} M${x0 + dx} ${y1 - dy} H${x0 + L + dx} M${x0 + dx} ${y1 - dy} V${y1 - dy - Hh}"/>`
+    + `<rect class="m6-bv" x="${x0}" y="${y1 - Hh}" width="${L}" height="${Hh}"/>`
+    + `<polygon class="m6-bz" points="${P(x0, y1 - Hh)} ${P(x0 + L, y1 - Hh)} ${P(x0 + L + dx, y1 - Hh - dy)} ${P(x0 + dx, y1 - Hh - dy)}"/>`
+    + `<polygon class="m6-bz" points="${P(x0 + L, y1)} ${P(x0 + L + dx, y1 - dy)} ${P(x0 + L + dx, y1 - Hh - dy)} ${P(x0 + L, y1 - Hh)}"/>`
+    + sT(x0 + L/2, y1 + 18, sN(l), 't big') + sT(x0 - 10, y1 - Hh/2, sN(h), 't big', 'end') + sT(x0 + L + dx/2 + 10, y1 - dy/2 + 6, sN(br), 't big', 'start'); }
+OPP.balk = { title:'Balk: grondvlak en volume', lvl:2,
+  instr:'Het grondvlak is het oranje vlak onderaan. Oppervlakte grondvlak = lengte · breedte. Volume balk = oppervlakte grondvlak · hoogte.',
+  build(b, st, save){
+    const R = makeR(st); const a = R.int(2, 4), p = R.int(1, 6), c = R.int(2, 3), q = R.int(1, 5);
+    const l = `${a}x+${p}`, br = `${c}x`, h = `x+${q}`, G = EX.p(`${br}*(${l})`), V = PV.mul(G, EX.p(h));
+    const wrap = el('div', 'm4-naast'); b.append(wrap); const L = el('div'), r = el('div'); wrap.append(L, r);
+    figuur(L, 380, 210, balkSvg(l, br, h), 'balk met lengte, breedte en hoogte');
+    const g = el('div', 'm4-items een'); r.append(g);
+    vq(g, st, save, 'g', 'a)', 'Oppervlakte grondvlak:', G, { chk:{ctx:{k:'prod', f:[br, l]}}, hint:['Lengte · breedte: ' + EH(`${br}*(${l})`) + '.'],
+      sol:`${EH(`${br}*(${l})`)} ${isq} ${PH(PV.sort(G))}` });
+    const Gs = PV.str(PV.sort(G));
+    vq(g, st, save, 'v', 'b)', 'Volume:', V, { chk:{ctx:{k:'prod', f:[Gs, h]}, fout:[[G, 'Dat is het grondvlak. Vermenigvuldig nog met de hoogte.'], [EX.p(`${l}+${br}+${h}`), 'Je telde op. Het volume is een product: grondvlak maal hoogte.']]},
+      hint:['Volume = grondvlak · hoogte: neem je uitkomst van a) maal ' + EH(`(${h})`) + '.', 'Elke term van het grondvlak maal elke term van de hoogte. Herleid daarna.'],
+      sol:prodHoe(Gs, h).map(([m]) => m).join(' ') });
+  } };
+
+/* ---------- verdieping: de ontbrekende zijde ---------- */
+OPP.zijde = { title:'Zoek de ontbrekende zijde', lvl:3,
+  instr:'Nu ken je de oppervlakte of het volume, maar ontbreekt er een zijde. Welke veelterm maal de gegeven zijde geeft de uitkomst? Deel elke term door de gegeven eenterm.',
+  build(b, st, save){
+    const R = makeR(st); const g = el('div', 'm4-items een'); b.append(g);
+    const k = R.int(2, 4), a = R.int(2, 5), p = R.int(1, 7), l = `${a}x+${p}`, A = EX.p(`${k}x*(${l})`);
+    vq(g, st, save, 'a', 'a)', `Een rechthoek heeft oppervlakte ${PH(PV.sort(A))} en breedte ${EH(k + 'x')}. De lengte is`, EX.p(l), {knop:'pnme1',
+      hint:[`Zoek de veelterm die maal ${EH(k + 'x')} de oppervlakte geeft: ${EH(k + 'x')} · (… + …) ${isq} ${PH(PV.sort(A))}.`, `Deel elke term door ${EH(k + 'x')}: ${PH([PV.sort(A)[0]])} : ${EH(k + 'x')} ${isq} ${EH(a + 'x')}.`],
+      sol:`${EH(l)}, want ${EH(`${k}x*(${l})`)} ${isq} ${PH(PV.sort(A))}` });
+    const m = R.int(2, 4)*2, c = R.int(2, 5), q = R.int(1, 7), h = `${c}x+${q}`, G = `${m}x^2`, V = EX.p(`${G}*(${h})`);
+    vq(g, st, save, 'b', 'b)', `Een balk heeft volume ${PH(PV.sort(V))}. Het grondvlak heeft oppervlakte ${EH(G)}. De hoogte is`, EX.p(h), {knop:'pnme1',
+      hint:['Volume = grondvlak · hoogte.', `Deel elke term van het volume door ${EH(G)}. Exponenten trek je af: ${EH('x^3')} : ${EH('x^2')} ${isq} ${EH('x')}.`],
+      sol:`${EH(h)}, want ${EH(`${G}*(${h})`)} ${isq} ${PH(PV.sort(V))}` });
+    const n = R.int(2, 3)*2, s = R.int(2, 5), t = R.int(1, 6), bs = `${s}x-${t}`, T = EX.p(`${n/2}x*(${bs})`);
+    vq(g, st, save, 'c', 'c)', `Een driehoek heeft oppervlakte ${PH(PV.sort(T))} en hoogte ${EH(n + 'x')}. De basis is`, EX.p(bs), {knop:'pnme1',
+      hint:['Oppervlakte driehoek = basis · hoogte : 2. De helft van de hoogte is ' + EH(`${n/2}x`) + '.', `Deel elke term van de oppervlakte door ${EH(`${n/2}x`)}.`],
+      sol:`${EH(bs)}, want ${EH(`(${bs})*${n}x`)} : 2 ${isq} ${PH(PV.sort(T))}` });
+  } };
+
+/* ---------- verdieping: het pad rond het zwembad ---------- */
+function zwemSvg(l, br, p){ const x0 = 40, y0 = 20, W = 300, H = 180, t = 30;
+  return `<rect class="tegel b" x="${x0}" y="${y0}" width="${W}" height="${H}"/><rect class="m6-water" x="${x0 + t}" y="${y0 + t}" width="${W - 2*t}" height="${H - 2*t}"/>`
+    + rhoek({x:x0 + t, y:y0 + H - t}, 0)
+    + sT(x0 + W/2, y0 + H - t - 16, sN(l), 't big') + sT(x0 + t + 12, y0 + H/2, sN(br), 't big', 'start')
+    + `<path class="as" d="M${x0 + W*.72} ${y0} v${t} M${x0 + W*.72 - 5} ${y0} h10 M${x0 + W*.72 - 5} ${y0 + t} h10"/>` + sT(x0 + W*.72 + 9, y0 + t/2, String(p), 't big', 'start')
+    + sT(x0 + W/2, y0 + H/2 - 6, 'zwembad', 'k'); }
+OPP.pad = { title:'Het pad rond het zwembad', lvl:3,
+  instr:'Rond een rechthoekig zwembad ligt een pad dat overal even breed is (oranje). Alle hoeken zijn recht.',
+  build(b, st, save){
+    const R = makeR(st); const k = R.int(2, 6), p = R.pick([1, 2, 3]), a = R.pick([1, 2]);
+    const l = `${a}x+${k}`, br = 'x', Lb = `${a}x+${k + 2*p}`, Bb = `x+${2*p}`, P = EX.p(`(${Lb})(${Bb})-(${l})*x`);
+    const wrap = el('div', 'm4-naast'); b.append(wrap); const L = el('div'), r = el('div'); wrap.append(L, r);
+    figuur(L, 380, 220, zwemSvg(l, br, p), 'zwembad met een pad errond');
+    const g = el('div', 'm4-items een'); r.append(g);
+    mQ(g, st, save, 'm', { nr:'a)', html:`<span class="txt">Buitenrand: lengte</span> {{p:a,pn1}} <span class="txt">en breedte</span> {{p:b,pn1}}`,
+      check:V=>allOf([['a', chkP(V.a, EX.p(Lb), {fout:[[EX.p(`${l}+${p}`), 'Het pad ligt aan <b>twee</b> kanten van het zwembad: tel de breedte van het pad twee keer bij.']]})], ['b', chkP(V.b, EX.p(Bb), {fout:[[EX.p(`x+${p}`), 'Het pad ligt aan <b>twee</b> kanten: tel de breedte van het pad twee keer bij.']]})]]),
+      hint:['Het pad ligt links én rechts, boven én onder het zwembad.'], sol:`lengte ${EH(Lb)}, breedte ${EH(Bb)}` });
+    vq(g, st, save, 'p', 'b)', 'Oppervlakte van het pad:', P, { chk:{fout:[[EX.p(`(${Lb})(${Bb})`), 'Dat is de oppervlakte van het zwembad <b>met</b> het pad. Trek het zwembad er nog af.']]},
+      hint:['Oppervlakte pad = oppervlakte buitenrand ' + MIN + ' oppervlakte zwembad.', `${EH(`(${Lb})(${Bb})`)} ${MIN} ${EH(`(${l})*x`)}. Zet het tweede product tussen haakjes als je het uitwerkt: de min verandert elk teken.`],
+      sol:`${EH(`(${Lb})(${Bb})-(${l})*x`)} ${isq} ${PH(PV.som(EX.p(`(${Lb})(${Bb})`)))} ${MIN} (${PH(PV.sort(EX.p(`(${l})*x`)))}) ${isq} ${PH(PV.sort(P))}` });
+  } };
+
+SEC.opp = { id:'opp', ic:'m6_opp', nav:'Oppervlakte en volume', title:'Oppervlakte en volume met veeltermen',
+  tip:'Zoek eerst de formule (rechthoek: lengte · breedte, parallellogram: basis · hoogte, ruit en driehoek: delen door 2, balk: grondvlak · hoogte). Schrijf het product op en werk het uit zoals in de vorige onderdelen.',
+  cheat:CHEAT_OPP, cards:[OPP.recht, OPP.para, OPP.ruit, OPP.samen, OPP.balk, OPP.zijde, OPP.pad] };
+(function(){ const css = `
+  .mf .rh{fill:none; stroke:var(--ink); stroke-width:1.4}
+  .mf .m6-hl{fill:none; stroke:var(--ink); stroke-width:1.4; stroke-dasharray:5 4}
+  .mf .m6-gv{fill:var(--or-soft); stroke:#c98a00; stroke-width:1.2}
+  .mf .m6-bv{fill:var(--tq-soft); fill-opacity:.55; stroke:var(--accent-dark); stroke-width:1.6}
+  .mf .m6-bz{fill:var(--tq-soft); fill-opacity:.3; stroke:var(--accent-dark); stroke-width:1.6}
+  .mf .m6-water{fill:#cfeefa; stroke:var(--accent-dark); stroke-width:1.6}
+  .m6-fig{border:1.5px solid var(--border); border-radius:12px; padding:.4rem .5rem .3rem; background:var(--card)}
+  .m6-fig-nb{font-size:.8rem; color:var(--ink-soft); text-align:right}
   `; const s = document.createElement('style'); s.textContent = css; document.head.append(s); })();
 /* ============================================================
    ONDERDEEL · KWADRAAT VAN EEN TWEETERM
@@ -2479,8 +2894,202 @@ SEC.kw = { id:'kw', ic:'m6_kw', nav:'Kwadraat van een tweeterm', title:'Het kwad
   .m6-kwt th:first-child{white-space:nowrap; text-align:left}
   .mf .m6-leeg{fill:var(--card); stroke:var(--accent-dark); stroke-width:1.5}
   `; const s = document.createElement('style'); s.textContent = css; document.head.append(s); })();
+/* ============================================================
+   ONDERDEEL · PRODUCT VAN TOEGEVOEGDE TWEETERMEN
+   Eén term gelijk, één term tegengesteld: (a + b)(a − b) = a² − b².
+   Werkwijze (zelfde gedachte als het kwadraatkader): onderlijn de gelijke term,
+   dan (gelijke term)² min (tegengestelde term)². De gelijke term mag ook achteraan staan.
+   ============================================================ */
+Object.assign(ICONS, {
+  m6_tt:'<path d="M4 4h16v10h-6v6H4z"/><rect x="14" y="14" width="6" height="6" stroke-dasharray="2 2"/>'
+});
+const CHEAT_TT = `<h3>Spiekbriefje · toegevoegde tweetermen</h3><table>
+  <tr><td>herkennen</td><td>twee tweetermen met één term <b>gelijk</b> en één term <b>tegengesteld</b><br>tip: onderlijn de gelijke term</td></tr>
+  <tr><td>formule</td><td><div class="m4-line">${EH('(a+b)(a-b)')} ${isq} ${EH('a^2-b^2')}</div>(gelijke term)² min (tegengestelde term)²</td></tr>
+  <tr><td>voorbeeld</td><td><div class="m4-line">${EH('(5+3y)(-5+3y)')}</div>gelijke term 3<i>y</i>, tegengestelde termen 5 en ${MIN}5<div class="m4-line">${isq} ${EH('(3y)^2-5^2')} ${isq} ${EH('9y^2-25')}</div></td></tr>
+  <tr><td>let op</td><td>zijn beide termen gelijk, dan is het een kwadraat: ${EH('(x-3)(x-3)')} ${isq} ${EH('(x-3)^2')}<br>kwadrateer de hele term, ook het getal: ${EH('(3y)^2')} ${isq} ${EH('9y^2')}</td></tr></table>`;
+const TT = {};
+const ttOpg = (f1, f2) => `(${f1})(${f2})`;
+/* gelijke term G en tegengestelde term B (positief) zoeken */
+function ttDelen(f1, f2){ const T1 = termen(f1).map(x => EX.p(x)), T2 = termen(f2).map(x => EX.p(x)); let G = null, Bt = null;
+  for(let i = 0; i < 2; i++) for(let j = 0; j < 2; j++) if(!G && PV.eq(T1[i], T2[j]) && PV.eq(T1[1-i], PV.neg(T2[1-j]))){ G = T1[i]; Bt = T1[1-i]; }
+  if(!G) throw new Error('geen toegevoegde tweetermen: ' + f1 + ' en ' + f2);
+  const B = Bt[0].c.n<0 ? PV.neg(Bt) : Bt, G2 = PV.pow(G, 2), B2 = PV.pow(B, 2), nat = PV.norm([...G2, ...PV.neg(B2)]), D = PV.sort(nat);
+  return {G, B, G2, B2, nat, D, rang:PV.str(nat)!==PV.str(D)}; }
+function ttHoe(f1, f2){ const K = ttDelen(f1, f2);
+  const L = [[EH(ttOpg(f1, f2)), `Gelijke term: ${PH(K.G)}. Tegengestelde termen: ${PH(K.B)} en ${PH(PV.neg(K.B))}.`],
+    [`${isq} ${kwm(K.G)} ${MIN} ${kwm(K.B)}`, '(gelijke term)² min (tegengestelde term)².'],
+    [`${isq} ${PH(K.nat, {zo:true})}`, 'Kwadrateer elke term: het getal én de letters. Een kwadraat is positief, het minteken staat ertussen.']];
+  if(K.rang) L.push([`${isq} ${PH(K.D)}`, 'Rangschik in dalende machten: eerst de hoogste exponent.']);
+  return L; }
+const ttHint = (f1, f2) => { const K = ttDelen(f1, f2); return [
+  {u:'Onderlijn de gelijke term: welke term staat in beide factoren met hetzelfde teken?', line:'gelijke term = {{t:a}}', check:V=>chkT(V.a, K.G, [[K.B, 'Dat is een tegengestelde term: hij staat met een ander teken in de andere factor.'], [PV.neg(K.B), 'Dat is een tegengestelde term: hij staat met een ander teken in de andere factor.']]), show:`gelijke term = ${PH(K.G)}`},
+  ['(gelijke term)² min (tegengestelde term)².', `${kwm(K.G)} ${MIN} ${kwm(K.B)}`],
+  K.rang ? 'Kwadrateer elke term en rangschik in dalende machten.' : 'Kwadrateer elke term: het getal én de letters.']; };
+/* de opgave met elke term in een eigen span, om de gelijke term te onderlijnen */
+const ttSpans = (f, G) => '(' + termen(f).map((t, i) => { const neg = t[0]==='-', abs = neg ? t.slice(1) : t, k = PV.eq(EX.p(t), G) ? 'g' : 'o';
+  return (i ? ' ' : '') + `<span class="m6-tt-t" data-k="${k}">${i ? (neg ? MIN : '+') + '&nbsp;' : (neg ? MIN : '')}${EH(abs)}</span>`; }).join('') + ')';
+const ttFout = K => [[K.B, 'Dat is een tegengestelde term: hij staat met een ander teken in de andere factor.'], [PV.neg(K.B), 'Dat is een tegengestelde term: hij staat met een ander teken in de andere factor.']];
+
+/* ---------- knippen en plakken ---------- */
+function knipSvg(p, k, t){
+  const x0 = 70, y0 = 46, X = 170, P = 14*p + 6, it = '<tspan font-style="italic">x</tspan>'; let o = '';
+  const hoek = (cx, cy, w, h, rot, cls) => `<g transform="translate(${fx(cx)} ${fx(cy)}) rotate(${fx(rot)})"><rect class="${cls}" x="${fx(-w/2)}" y="${fx(-h/2)}" width="${w}" height="${h}"/></g>`;
+  if(k===0){ o += `<rect class="tegel" x="${x0}" y="${y0}" width="${X + P}" height="${X - P}"/>` + rhoek({x:x0, y:y0 + X - P}, 0);
+    o += `<path class="as" d="M${x0} ${y0 - 8} v-6 H${x0 + X + P} v6"/>` + sT(x0 + (X + P)/2, y0 - 26, `${it} + ${p}`, 't big');
+    o += `<path class="as" d="M${x0 - 8} ${y0} h-6 V${y0 + X - P} h6"/>` + sT(x0 - 22, y0 + (X - P)/2, `${it} ${MIN} ${p}`, 't big', 'end'); return o; }
+  o += `<rect class="tegel" x="${x0}" y="${y0}" width="${X}" height="${X - P}"/>`;
+  if(k===1){ o += hoek(x0 + X + P/2, y0 + (X - P)/2, P, X - P, 0, 'tegel b') + `<path class="m6-snij" d="M${x0 + X} ${y0} v${fx((X - P)*t)}"/>`;
+    o += sT(x0 + X/2, y0 - 16, it, 't big') + sT(x0 + X + P/2, y0 - 16, String(p), 't big');
+    o += `<path class="as" d="M${x0 - 8} ${y0} h-6 V${y0 + X - P} h6"/>` + sT(x0 - 22, y0 + (X - P)/2, `${it} ${MIN} ${p}`, 't big', 'end'); return o; }
+  const s = k===2 ? t : 1, cx = lerp(x0 + X + P/2, x0 + (X - P)/2, s), cy = lerp(y0 + (X - P)/2, y0 + X - P/2, s);
+  if(k===3) o += `<rect class="m6-weg" x="${x0 + X - P}" y="${y0 + X - P}" width="${P}" height="${P}"/>` + sT(x0 + X - P/2, y0 + X - P/2, `${p}${'<tspan class="sup" dy="-7">2</tspan><tspan dy="7"> </tspan>'}`, 'v');
+  o += hoek(cx, cy, P, X - P, -90*s, 'tegel b');
+  if(k>=2) o += `<path class="m6-snij" d="M${x0} ${y0 + X - P} h${X - P}"/>`;
+  o += sT(x0 + X/2, y0 - 16, it, 't big') + `<path class="as" d="M${x0 - 8} ${y0} h-6 V${y0 + X} h6"/>` + sT(x0 - 22, y0 + X/2, it, 't big', 'end');
+  if(k===3) o += sT(x0 + X/2, y0 + X + 32, `${sX('x^2')} ${MIN} ${p}${'<tspan class="sup" dy="-7">2</tspan><tspan dy="7"> </tspan>'} = ${sX(`x^2-${p*p}`)}`, 't big');
+  return o; }
+TT.knip = { title:'Knippen en plakken', lvl:1,
+  instr:`Een rechthoek met lengte <i>x</i> + een getal en breedte <i>x</i> ${MIN} hetzelfde getal. Speel de stappen af: knip een strook af en leg ze onderaan.`,
+  build(b, st, save){
+    const R = makeR(st); const p = R.int(2, 5), opg = ttOpg(`x+${p}`, `x-${p}`), D = EX.p(opg);
+    const wrap = el('div', 'm4-naast'); b.append(wrap); const l = el('div'), r = el('div'); wrap.append(l, r);
+    stepFig(l, { W:340, H:300, maxw:380, alt:'rechthoek die door knippen en plakken een vierkant met een ontbrekende hoek wordt', steps:[
+      {cap:`De oppervlakte van de rechthoek is lengte maal breedte: ${EH(opg)}.`, draw:t=>knipSvg(p, 0, t)},
+      {cap:`Knip rechts een strook af van ${p} breed.`, draw:t=>knipSvg(p, 1, t)},
+      {cap:`Draai de strook en leg ze onderaan. Nu heb je een vierkant met zijde <i>x</i>, maar er ontbreekt een hoekje.`, ms:1500, draw:t=>knipSvg(p, 2, t)},
+      {cap:`Het ontbrekende hoekje is een vierkantje van ${p} op ${p}. Dus ${EH(opg)} ${isq} ${EH('x^2')} ${MIN} ${p}² ${isq} ${PH(D)}.`, draw:t=>knipSvg(p, 3, t)}] });
+    const g = el('div', 'm4-items een'); r.append(g);
+    mQ(g, st, save, 'd', { nr:'a)', html:`${EH(opg)} ${isq} {{t:a}} ${MIN} {{t:b}}`,
+      check:V=>allOf([['a', chkT(V.a, 'x^2', [['2x', `<i>x</i> · <i>x</i> ${isq} ${EH('x^2')}, niet 2<i>x</i>.`]])], ['b', chkT(V.b, String(p*p), [[String(2*p), `${p}² ${isq} ${p} · ${p} ${isq} ${p*p}, niet ${2*p}.`], [String(-p*p), 'Het minteken staat al voor dit vakje. Vul enkel het kwadraat in.']])]]),
+      sol:`${EH('x^2')} ${MIN} ${p*p}` });
+    const q = R.int(2, 9), opg2 = ttOpg(`x-${q}`, `x+${q}`);
+    mQ(g, st, save, 's', { nr:'b)', html:`<span class="txt">Zonder figuur:</span> ${EH(opg2)} ${isq} {{p:a,pnme1}}`,
+      check:V=>chkP(V.a, EX.p(opg2), {ctx:{k:'tt', a:'x', b:String(q)}}), hint:['De gelijke term is <i>x</i>, de tegengestelde termen zijn ' + q + ' en ' + MIN + q + '.', '(gelijke term)² min (tegengestelde term)².'],
+      sol:`${EH(opg2)} ${isq} ${EH(`x^2-${q}^2`)} ${isq} ${PH(EX.p(opg2))}` });
+  } };
+
+/* ---------- onderlijn de gelijke term (kader) ---------- */
+function ttKaderQ(g, st, save, id, nr, f1, f2){
+  const K = ttDelen(f1, f2);
+  const html = `<div class="m6-kader"><div class="m6-k-r"><span class="m6-k-opg">${ttSpans(f1, K.G)}${ttSpans(f2, K.G)}</span><span class="m6-k-ab"><span>gelijke term = {{t:g}}</span></span></div>
+    <div class="m6-k-r m6-k-som"><span class="m4-is">=</span><span class="m6-slot buiten"><small>(gelijke term)²</small>{{t:g2}}</span><span class="m6-plus">${MIN}</span><span class="m6-slot midden"><small>(tegengestelde term)²</small>{{t:b2}}</span></div>`
+    + (K.rang ? `<div class="m6-k-r m6-k-rang"><span class="txt">Rangschik in dalende machten:</span> <span class="m4-is">=</span> {{p:r,pnme1}}</div>` : '') + '</div>';
+  mQ(g, st, save, id, { nr, html, cls:'m6-kq',
+    onCh:(V, row)=>{ let ok = false; if(!emptyP(V.g)){ const w = EX.val(V.g.r[0].b); ok = !w.err && PV.eq(w, K.G); } row.querySelectorAll('.m6-tt-t').forEach(s => s.classList.toggle('on', ok)); },
+    check:V=>allOf([['g', chkT(V.g, K.G, ttFout(K))], ['g2', chkT(V.g2, K.G2, kwFout(K.G))], ['b2', chkT(V.b2, K.B2, [[PV.neg(K.B2), 'Het minteken staat al voor dit vakje. Vul enkel het kwadraat in: dat is altijd positief.'], ...kwFout(K.B)])],
+      ...(K.rang ? [['r', chkP(V.r, K.D, {rang:true})]] : [])]),
+    sol:ttHoe(f1, f2).map(([m]) => m).join(' ') });
+}
+TT.kader = { title:'Onderlijn de gelijke term', lvl:1,
+  instr:'Zoek de gelijke term: hij staat in beide factoren met hetzelfde teken. Typ hem in, dan wordt hij onderlijnd. Vul dan het kader in: (gelijke term)² min (tegengestelde term)².',
+  build(b, st, save){
+    const R = makeR(st); const L = R.shuffle(['x', 'a', 'y']);
+    b.append(el('div', 'm4-regel', `<div class="m4-line">${EH('(a+b)(a-b)')} ${isq} <span class="m6-uit">${EH('a^2')}</span> ${MIN} <span class="m6-mid">${EH('b^2')}</span></div><i>a</i> is de gelijke term, <i>b</i> en ${MIN}<i>b</i> zijn de tegengestelde termen.`));
+    const g = el('div', 'm4-items een'); b.append(g);
+    const k = R.int(2, 5), n = R.int(1, 7), m = R.int(2, 6), c = R.int(2, 4), d = R.int(2, 4), e = R.int(1, 6);
+    ttKaderQ(g, st, save, 'k0', 'a)', `${trm(k, L[0]).slice(1)}+${n}`, `${trm(k, L[0]).slice(1)}-${n}`);
+    ttKaderQ(g, st, save, 'k1', 'b)', `${m}+${trm(c, L[1]).slice(1)}`, `-${m}+${trm(c, L[1]).slice(1)}`);
+    ttKaderQ(g, st, save, 'k2', 'c)', `-${trm(d, L[2]).slice(1)}-${e}`, `-${trm(d, L[2]).slice(1)}+${e}`);
+  } };
+
+/* ---------- vrij vak ---------- */
+function vrijTt(b, st, save, items, o={}){
+  const R = makeR(st, 'vb'); if(o.vb){ const [f1, f2] = o.vb(R); stapUitleg(b, ttHoe(f1, f2), {kop:'Voorbeeld', label:'Toon mij hoe'}); }
+  reeks(b, items.length, (g, i, nr) => { const [f1, f2, extra={}] = items[i]; const opg = ttOpg(f1, f2), K = ttDelen(f1, f2); const {knop, ...chk} = extra;
+    mQ(g, st, save, 'q' + i, { nr, html:`${EH(opg)} {{p:a,${knop || o.knop || 'pnmeh'}}}`, check:V=>chkP(V.a, K.D, Object.assign({mp:true, ctx:{k:'tt', a:K.G, b:K.B}}, chk)),
+      hint:ttHint(f1, f2), sol:ttHoe(f1, f2).map(([m]) => m).join(' ') }); }, {een:true});
+}
+TT.vrij = { title:'Werk uit met de formule', lvl:2,
+  instr:'Werk uit met de formule: (gelijke term)² min (tegengestelde term)². Je mag de tussenstap opschrijven of meteen de uitkomst. Rangschik in dalende machten.',
+  build(b, st, save){
+    const R = makeR(st); const L = R.shuffle(['x', 'a', 'y', 'p']), k = () => R.int(2, 5), n = () => R.int(1, 9);
+    const k1 = k(), n1 = n(), m = R.int(2, 9), p = n(), c = k(), r = k(), s = R.int(2, 9);
+    vrijTt(b, st, save, R.shuffle([[`${k1}${L[0]}+${n1}`, `${k1}${L[0]}-${n1}`], [`${L[1]}-${m}`, `${L[1]}+${m}`], [`${p}+${c}${L[2]}`, `-${p}+${c}${L[2]}`], [`-${r}${L[3]}+1`, `-${r}${L[3]}-1`], [`${s}-x`, `${s}+x`]]).slice(0, 4),
+      {vb:R2 => { const a = R2.int(2, 4), q = R2.int(2, 6); return [`${q}-${a}x`, `${q}+${a}x`]; }});
+  } };
+TT.macht = { title:'Met machten en twee letters', lvl:2,
+  instr:'Werk uit met de formule. Kwadrateer de hele term: het getal én elke letter (exponenten maal 2). Bij e) staat er een letter in de exponent: typ <b>x^2n</b> voor <i>x</i><sup>2<i>n</i></sup>.',
+  build(b, st, save){
+    const R = makeR(st); const n = R.int(2, 9), c = R.int(2, 4), m = R.int(2, 5), k = R.int(2, 7), q = R.int(2, 9);
+    vrijTt(b, st, save, [['x^2+' + n, 'x^2-' + n], [`${c}a^2b-${m}`, `${c}a^2b+${m}`], ['xy-' + k, 'xy+' + k], [`2x^3+y`, `2x^3-y`], [`x^{n}+${q}`, `x^{n}-${q}`, {knop:'pnmehl'}]]);
+  } };
+TT.brk = { title:'Met breuken en kommagetallen', lvl:2,
+  instr:'Werk uit met de formule. Een breuk kwadrateer je door teller en noemer te kwadrateren. Een kommagetal kwadrateer je door het met zichzelf te vermenigvuldigen.',
+  build(b, st, save){
+    const R = makeR(st); const n = R.int(1, 9), m = R.int(2, 5);
+    vrijTt(b, st, save, [['1/2x+' + n, '1/2x-' + n], ['0,2a-1', '0,2a+1', {dec:true}], ['2/3-y', '2/3+y'], [`0,5x^2+${m}y`, `0,5x^2-${m}y`, {dec:true}]], {knop:'pnmehb'});
+  } };
+/* ---------- meerkeuze met de klassieke fouten ---------- */
+TT.mk = { title:'Kies de juiste uitkomst', lvl:2,
+  instr:'Welke uitkomst is juist? De andere uitkomsten bevatten een fout die vaak gemaakt wordt.',
+  build(b, st, save){
+    const R = makeR(st); const g = el('div', 'm4-items een'); b.append(g);
+    const k = R.int(2, 5), n = R.int(2, 9), c = R.int(2, 4), m = R.int(2, 7), d = R.int(2, 5), e = R.int(2, 6);
+    const it = R.shuffle([[`${k}x+${n}`, `${k}x-${n}`], [`a-${m}b`, `a+${m}b`], [`${e}+${d}y`, `-${e}+${d}y`], [`${c}p^2-1`, `${c}p^2+1`]]).slice(0, 3);
+    it.forEach(([f1, f2], i) => { const K = ttDelen(f1, f2);
+      const afl = [PV.add(K.G2, K.B2), PV.som(K.G2, PV.mul(PV.c(-2), PV.mul(K.G, K.B)), K.B2), PV.sub(K.B2, K.G2), PV.sub(K.G2, K.B)];
+      const n1 = kwNiet(K.G); if(n1) afl.push(PV.sub(n1, K.B2));
+      const gezien = new Set([PH(K.D)]); const opts = [['j', PH(K.D)], ...R.shuffle(afl).filter(p => { const h = PH(PV.sort(p)); if(gezien.has(h)) return false; gezien.add(h); return true; }).slice(0, 3).map((p, j) => ['f' + j, PH(PV.sort(p))])];
+      const row = el('div', 'm4-wn'); g.append(row);
+      qChoice(row, st, save, 'm' + i, { nr:'abc'[i] + ')', html:`<span class="m4-line" style="display:inline-flex">${EH(ttOpg(f1, f2))} ${isq} …</span>`, opts:R.shuffle(opts).map(([v, l]) => [v, `<span class="m4-line">${l}</span>`]), ans:'j',
+        why:`${kwm(K.G)} ${MIN} ${kwm(K.B)} ${isq} ${PH(K.D)}`, whyBad:'(gelijke term)² <b>min</b> (tegengestelde term)². Er is geen dubbel product, en elk kwadraat is van de hele term.' }); });
+  } };
+
+/* ---------- verdieping ---------- */
+TT.aanv = { title:'Vul de ontbrekende termen aan', lvl:3,
+  instr:'Vul de vakjes in zodat de gelijkheid klopt. Denk aan de formule: (gelijke term)² min (tegengestelde term)².',
+  build(b, st, save){
+    const R = makeR(st); const g = el('div', 'm4-items een'); b.append(g);
+    const k = R.int(2, 6), n = R.int(2, 9);
+    aanvQ(g, st, save, 'a0', 'a)', `({{t:u}} + ${n})(${EH(k + 'x')} ${MIN} ${n}) ${isq} ${PH(EX.p(`${k*k}x^2-${n*n}`))}`, ['u'],
+      ([u]) => [PV.mul(PV.add(u, PV.c(n)), EX.p(`${k}x-${n}`)), EX.p(`${k*k}x^2-${n*n}`)], [k + 'x'], ['De gelijke term staat in beide factoren.']);
+    const c = R.int(2, 5), m = R.int(2, 5);
+    aanvQ(g, st, save, 'a1', 'b)', `(${EH(c + 'a')} ${MIN} {{t:u}})(${EH(c + 'a')} + {{t:w}}) ${isq} ${PH(EX.p(`${c*c}a^2-${m*m}b^2`))}`, ['u', 'w'],
+      ([u, w]) => [PV.mul(PV.sub(EX.p(c + 'a'), u), PV.add(EX.p(c + 'a'), w)), EX.p(`${c*c}a^2-${m*m}b^2`)], [m + 'b', m + 'b'], ['Welke term geeft in het kwadraat ' + PH(EX.p(`${m*m}b^2`)) + '? Hij staat in beide vakjes.']);
+    const d = R.int(2, 5), e = R.int(2, 4);
+    aanvQ(g, st, save, 'a2', 'c)', `({{t:u}} ${MIN} ${EH(e + 'y')})({{t:w}} + ${EH(e + 'y')}) ${isq} ${PH(EX.p(`${d*d}x^4-${e*e}y^2`))}`, ['u', 'w'],
+      ([u, w]) => [PV.mul(PV.sub(u, EX.p(e + 'y')), PV.add(w, EX.p(e + 'y'))), EX.p(`${d*d}x^4-${e*e}y^2`)], [`${d}x^2`, `${d}x^2`], ['Welke term geeft in het kwadraat ' + PH(EX.p(`${d*d}x^4`)) + '? Denk aan de exponent: die wordt maal 2.']);
+  } };
+TT.drie = { title:'Drie factoren', lvl:3,
+  instr:'Werk uit en herleid. Zoek eerst twee toegevoegde tweetermen en gebruik de formule. Vermenigvuldig dan met de derde factor.',
+  build(b, st, save){
+    const R = makeR(st); const k = R.int(1, 3), c = R.int(2, 5), m = R.int(2, 6), q = R.int(2, 4);
+    vrijProd(b, st, save, [['', '', {opg:`(x+${k})(x-${k})(x^2+${k*k})`}], ['', '', {opg:`${c}x*(x-${m})(x+${m})`}], ['', '', {opg:`(${q}y-1)(y^2+2)(${q}y+1)`}]],
+      {hint:['Welke twee factoren zijn toegevoegde tweetermen? Werk die eerst uit met de formule en zet de uitkomst tussen haakjes.', 'Vermenigvuldig met de derde factor: elke term maal elke term.', 'Herleid en rangschik in dalende machten.']});
+  } };
+TT.waarom = { title:'Waarom klopt de formule?', lvl:3, keep:true,
+  instr:'Leg de formule uit met de distributieve eigenschap: zet de stappen in de juiste volgorde.',
+  build(b, st, save){
+    orderEx(b, st, save, 'ord', { html:`Waarom is ${EH('(a+b)(a-b)')} ${isq} ${EH('a^2-b^2')}?`, lab:'Jouw uitleg:',
+      lines:[`${EH('(a+b)(a-b)')}`, `${isq} ${EH('a*a+a*(-b)+b*a+b*(-b)')}`, `${isq} ${EH('a^2-ab+ab-b^2')}`, `${isq} ${EH('a^2-b^2')}`],
+      why:'Elke term maal elke term geeft vier producten. De twee middelste zijn tegengesteld en vallen weg.' });
+    const g = el('div', 'm4-items een'); b.append(g);
+    let row = el('div', 'm4-wn'); g.append(row);
+    qChoice(row, st, save, 'm1', { nr:'b)', html:`Waarom vallen ${MIN}<i>ab</i> en +<i>ab</i> weg?`, opts:[['j', 'ze zijn tegengesteld: samen 0'], ['f1', 'ze zijn gelijk: samen 2<i>ab</i>'], ['f2', 'je mag producten met twee letters altijd weglaten']], ans:'j',
+      why:`${MIN}<i>ab</i> + <i>ab</i> = 0. Daarom is er bij toegevoegde tweetermen geen dubbel product.`, whyBad:'Tel ' + MIN + '<i>ab</i> en +<i>ab</i> op.' });
+    row = el('div', 'm4-wn'); g.append(row);
+    qChoice(row, st, save, 'm2', { nr:'c)', html:`Is ${EH('(x+3)(3-x)')} een product van toegevoegde tweetermen?`, opts:[['j', `ja: de gelijke term is 3, dus ${EH('-x^2+9')}`], ['f1', 'nee: de termen staan niet in dezelfde volgorde'], ['f2', `ja: de gelijke term is <i>x</i>, dus ${EH('x^2-9')}`]], ans:'j',
+      why:`3 staat in beide factoren met hetzelfde teken, <i>x</i> en ${MIN}<i>x</i> zijn tegengesteld: 3² ${MIN} <i>x</i>² = ${EH('-x^2+9')}.`, whyBad:'Zoek de term die in beide factoren met hetzelfde teken staat. De volgorde maakt niet uit.' });
+  } };
+TT.lexp = { title:'Letters in de exponent', lvl:3,
+  instr:'Werk uit met de formule. Kwadrateren is de exponent maal 2, ook als er een letter in staat: (<i>x</i><sup><i>n</i>+1</sup>)² = <i>x</i><sup>2<i>n</i>+2</sup>. Een exponent met een letter typ je met <b>^</b>, bijvoorbeeld <b>x^2n+2</b>. Met → of de knop + of − ga je uit de exponent.',
+  build(b, st, save){
+    const R = makeR(st); const c = R.int(2, 4), d = R.int(2, 5), q = R.int(2, 7);
+    vrijTt(b, st, save, [[`a^{3p}+${q}`, `a^{3p}-${q}`], [`${c}x^{n+1}-${d}y^{2n}`, `${c}x^{n+1}+${d}y^{2n}`], [`5-x^{2n}`, `5+x^{2n}`]], {knop:'pnmehl'});
+  } };
+
+SEC.tt = { id:'tt', ic:'m6_tt', nav:'Toegevoegde tweetermen', title:'Het product van toegevoegde tweetermen',
+  tip:`Een term gelijk, een term tegengesteld: ${EH('(a+b)(a-b)')} ${isq} ${EH('a^2-b^2')}. Onderlijn de gelijke term: (gelijke term)² min (tegengestelde term)². De gelijke term mag ook achteraan staan.`,
+  cheat:CHEAT_TT, cards:[TT.knip, TT.kader, TT.vrij, TT.macht, TT.brk, TT.mk, TT.aanv, TT.drie, TT.waarom, TT.lexp] };
+(function(){ const css = `
+  .m6-tt-t{padding:0 .05rem; border-bottom:3px solid transparent; transition:border-color .25s}
+  .m6-tt-t.on[data-k="g"]{border-bottom-color:var(--accent)}
+  .m6-tt-t.on[data-k="o"]{border-bottom:3px dashed var(--orange)}
+  .mf .m6-weg{fill:none; stroke:var(--ink-soft); stroke-width:1.4; stroke-dasharray:5 4}
+  `; const s = document.createElement('style'); s.textContent = css; document.head.append(s); })();
 /* proefstuk: eerst veelterm maal veelterm en het kwadraat van een tweeterm */
-const ORDER = ['vv', 'kw'];
+const ORDER = ['evv', 'vv', 'opp', 'kw', 'tt'];
 const SECTIONS = ORDER.map(id=>SEC[id]).filter(Boolean);
 
 /* ============================================================
