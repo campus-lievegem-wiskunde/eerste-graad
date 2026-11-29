@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
     const res = await p.evaluate(()=>{
       SECTIONS.forEach(s=>show(s.id, false)); document.querySelectorAll('.tabpane').forEach(x=>x.hidden = false);
       const som = L => L.map(P=>PV.str(P)).map((x, i)=>(i && !/^-/.test(x) ? '+' : '') + x).join('');
-      const bouw = r => r.k==='z' ? {s:r.d} : {r:[...(r.tus ? [{b:EX.parse(r.tus.txt.map((t, i) => i && t[0]!=='-' ? '+' + t : t).join(''))}] : []), {b:EX.parse(PV.str(PV.sort(r.d)))}]};
+      const bouw = r => r.k==='z' ? {s:r.d} : {r:[...(r.toon ? [{b:EX.parse(r.toon)}] : []), ...(r.tus ? [{b:EX.parse(r.tus.txt.map((t, i) => i && t[0]!=='-' ? '+' + t : t).join(''))}] : []), {b:EX.parse(PV.str(PV.sort(r.d)))}]};
       const uit = { n:0, mis:[], over:[], tus:0, tusMis:[] };
       for(const t of __M4TEST){
         const keys = [...String(t.html).matchAll(/\{\{(\w):(\w+)/g)].map(m=>[m[1], m[2]]);
