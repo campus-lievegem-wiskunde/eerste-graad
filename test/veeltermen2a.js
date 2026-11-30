@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
     const res = await p.evaluate(()=>{
       SECTIONS.forEach(s=>show(s.id, false)); document.querySelectorAll('.tabpane').forEach(x=>x.hidden = false);
       const som = L => L.map(P=>PV.str(P)).map((x, i)=>(i && !/^-/.test(x) ? '+' : '') + x).join('');
-      const bouw = r => r.k==='z' ? {s:r.d} : {r:[...(r.tus ? [{b:EX.parse(som(r.tus))}] : []), {b:EX.parse(PV.str(PV.sort(r.d)))}]};
+      const bouw = r => r.k==='z' ? {s:r.d} : {r:[...(r.toon ? [{b:EX.parse(r.toon)}] : []), ...(r.tus ? [{b:EX.parse(r.tus.txt.map((t, i) => i && t[0]!=='-' ? '+' + t : t).join(''))}] : []), {b:EX.parse(PV.str(PV.sort(r.d)))}]};
       const uit = { n:0, mis:[], over:[], tus:0, tusMis:[] };
       for(const t of __M4TEST){
         const keys = [...String(t.html).matchAll(/\{\{(\w):(\w+)/g)].map(m=>[m[1], m[2]]);
@@ -32,6 +32,19 @@ const { chromium } = require('playwright');
     check(res.mis.length === 0, `ronde ${ronde+1}: ${res.n} vragen aanvaarden hun eigen oplossing` + (res.mis.length ? '\n  ' + res.mis.join('\n  ') : ''));
     if(res.over.length) console.log('     zonder automatische oplossing: ' + res.over.join(' | '));
     check(res.tus > 0 && res.tusMis.length === 0, `ronde ${ronde+1}: ${res.tus} vragen met verplichte regel van de producten: enkel de uitkomst is bijna juist` + (res.tusMis.length ? ' ' + res.tusMis.join(', ') : ''));
+    /* snelle quiz en meerkeuze: elke vraag van de quiz aanvaardt haar eigen oplossing, de keuzes zijn verschillend en bevatten het juiste antwoord */
+    const qz = await p.evaluate(()=>{ const uit = { n:0, mis:[] };
+      const bouw = r => ({r:[{b:EX.parse(PV.str(PV.sort(r.d)))}]});
+      for(let s = 0; s < 6; s++) QUIZ6.forEach((gen, gi)=>{ const q = gen(makeR({seed:1 + Math.floor(Math.random() * 2e9)})); uit.n++;
+        if(q.kind==='ch'){ const l = q.opts.map(o=>o[1]); if(!q.opts.some(o=>o[0]===q.ans) || new Set(l).size!==l.length || l.length < 3) uit.mis.push('quiz ' + gi + ' keuzes ' + l.join(' | ')); return; }
+        const keys = [...q.q.matchAll(/\{\{(\w):(\w+)/g)].map(m=>m[2]); const V = {}; keys.forEach(k=>V[k] = {});
+        for(let i = 0; i < 3; i++){ try{ q.check(V); }catch(e){} keys.forEach(k=>{ const r = __VPREC.get(V[k]); if(r) V[k] = bouw(r); }); }
+        let r; try{ r = q.check(V); }catch(e){ r = { msg:e.message }; } if(!r || !r.ok) uit.mis.push('quiz ' + gi + ' → ' + JSON.stringify(r).slice(0, 160)); });
+      return uit; });
+    check(qz.mis.length === 0, `ronde ${ronde+1}: ${qz.n} quizvragen kloppen` + (qz.mis.length ? '\n  ' + qz.mis.join('\n  ') : ''));
+    const keus = await p.evaluate(()=>{ const n = [...document.querySelectorAll('.q')].filter(r=>r._qc); return { n:n.length, mis:n.filter(r=>{ const l = [...r.querySelectorAll(':scope > .choices .opt')].map(b=>b.textContent.replace(/\s+/g, ''));
+      return new Set(l).size!==l.length || !r.querySelector(`:scope > .choices .opt[data-val="${r._qc.ans}"]`); }).map(r=>(r.closest('.card')?.querySelector('h3')?.textContent || '?') + ': ' + r.querySelector('.q-text').textContent.slice(0, 50)) }; });
+    check(keus.mis.length === 0, `ronde ${ronde+1}: ${keus.n} meerkeuzevragen hebben verschillende keuzes met het juiste antwoord` + (keus.mis.length ? '\n  ' + keus.mis.join('\n  ') : ''));
     check(!fout.length, `ronde ${ronde+1}: geen JavaScript-fouten ` + fout.slice(0, 3).join(' | '));
     await p.close();
   }

@@ -1055,16 +1055,82 @@ export const SITES = [
   "prefix": "2a_m6_product_v1_",
   "onderdelen": [
    {
+    "id": "evv",
+    "naam": "Eenterm maal veelterm",
+    "toets": false,
+    "vragen": 27
+   },
+   {
     "id": "vv",
     "naam": "Veelterm maal veelterm",
     "toets": false,
     "vragen": 30
    },
    {
+    "id": "opp",
+    "naam": "Oppervlakte en volume",
+    "toets": false,
+    "vragen": 15
+   },
+   {
     "id": "kw",
     "naam": "Kwadraat van een tweeterm",
     "toets": false,
     "vragen": 34
+   },
+   {
+    "id": "tt",
+    "naam": "Toegevoegde tweetermen",
+    "toets": false,
+    "vragen": 33
+   },
+   {
+    "id": "herk",
+    "naam": "Merkwaardige producten herkennen",
+    "toets": false,
+    "vragen": 23
+   },
+   {
+    "id": "hoofd",
+    "naam": "Uit het hoofd rekenen",
+    "toets": false,
+    "vragen": 23
+   },
+   {
+    "id": "herl",
+    "naam": "Werk uit en herleid",
+    "toets": false,
+    "vragen": 24
+   },
+   {
+    "id": "fout",
+    "naam": "Zoek de fout",
+    "toets": false,
+    "vragen": 12
+   },
+   {
+    "id": "quiz",
+    "naam": "Snelle quiz",
+    "toets": false,
+    "vragen": 0
+   },
+   {
+    "id": "toets1",
+    "naam": "Proeftoets 1",
+    "toets": true,
+    "vragen": 0
+   },
+   {
+    "id": "toets2",
+    "naam": "Proeftoets 2",
+    "toets": true,
+    "vragen": 0
+   },
+   {
+    "id": "toets3",
+    "naam": "Proeftoets 3",
+    "toets": true,
+    "vragen": 0
    }
   ]
  },
