@@ -24,11 +24,14 @@ const H = require('./helpers'); const fs = require('fs'); const path = require('
   check(!(await p.locator('.melding, .cl-melding').count()) && !(await p.locator('.ti30-knop, #ti30xbKnop').count()), 'geen melding "nog niet open" en geen rekentoestelknop');
   /* oefenen: tafel van 7, door elkaar */
   await p.click('.tt-chip.alle'); await p.click('.tt-chip.alle'); await p.click('.tt-chip[data-n="7"]'); await p.click('.tt-start');
+  /* een cijfer twee keer na elkaar (100): het cijferblok telt twee tikken op dezelfde knop binnen 60 ms als één (dubbel gemeld door het scherm),
+     dus even wachten voor hetzelfde cijfer; anders wordt 100 soms 10 en blijft het rooster eindeloos op 10 × 10 staan */
+  const typ = async (getal)=>{ let vorig = ''; for(const c of String(getal)){ if(c === vorig) await p.waitForTimeout(90); await p.click(`.tt-blok button[data-c="${c}"]`); vorig = c; } };
   const antwoord = async (fout)=>{ const html = await p.locator('.tt-q').innerHTML(); const tekst = await p.locator('.tt-q').innerText();
     let a; const m = tekst.replace(/\s/g, '').match(/^(\d+)([×:])(\d+)=$/); if(m) a = m[2] === '×' ? m[1] * m[3] : m[1] / m[3];
     else { const g = tekst.replace(/\s/g, '').match(/^(\?|\d+)×(\?|\d+)=(\d+)$/); a = g[3] / Number(g[1] === '?' ? g[2] : g[1]); }
     if(fout) a = a + 1;
-    for(const c of String(a)) await p.click(`.tt-blok button[data-c="${c}"]`);
+    await typ(a);
     await p.click('.tt-blok button[data-c="ok"]'); await p.waitForTimeout(fout ? 2300 : 620); return html; };
   const soorten = new Set();
   for(let i = 0; i < 10; i++){ const h = await antwoord(); soorten.add(/<i>:<\/i>/.test(h) ? 'deel' : 'maal'); }
@@ -58,7 +61,7 @@ const H = require('./helpers'); const fs = require('fs'); const path = require('
   check(await p.locator('.tt-rooster .gat').count() === 15, 'rooster met 15 lege vakjes');
   await shot(p, '3_rooster');
   while(await p.locator('.tt-rooster .gat').count()){ const k = await p.locator('.tt-rooster .gat.sel').getAttribute('data-k'); const [r, c] = k.split('x').map(Number);
-    for(const d of String(r * c)) await p.click(`.tt-blok button[data-c="${d}"]`); await p.click('.tt-blok button[data-c="ok"]'); }
+    await typ(r * c); await p.click('.tt-blok button[data-c="ok"]'); }
   check(/Rooster vol/.test(await p.locator('.tt-links .tt-fb').innerText()), 'rooster volledig ingevuld');
   /* sprint (verkort: de klok loopt echt 60 s, hier enkel de start en een paar oefeningen) */
   await p.click('nav.side button[data-h="sprint"]'); await p.click('.tt-start');
