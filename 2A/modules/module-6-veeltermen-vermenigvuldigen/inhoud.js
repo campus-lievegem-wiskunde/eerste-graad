@@ -2268,22 +2268,76 @@ const CHEAT_EVV = `<h3>Spiekbriefje · eenterm maal veelterm</h3><table>
   <tr><td>tekenregel</td><td>tel de mintekens: een even aantal geeft +, een oneven aantal geeft ${MIN}</td></tr></table>`;
 const EVV = {};
 
-/* ---------- trio-rooster: eerste maal tweede is derde ---------- */
-function trioRooster(b, st, save, id, o={}){
-  const R = makeR(st, 'rooster'); const K = 5, W = 5, H = 4, N = W*H; const qid = QID(id); if(!QZ) CLvraag(qid);
-  const s = st[id] || (st[id] = {gev:[]});
-  const ets = () => { const c = R.pick([-4, -3, -2, -1, 1, 2, 3, 4, 5]), L = R.pick(['x', 'x', 'a', 'y']), e = R.int(1, 3);
-    return EX.p((c<0 ? '-' : '') + (Math.abs(c)===1 ? '' : Math.abs(c)) + L + (e>1 ? '^' + e : '')); };
-  /* rooster maken: K trio's horizontaal (links naar rechts) of verticaal (boven naar onder), zonder overlap */
-  let G;
-  for(let poging = 0; poging < 60; poging++){ G = Array(N).fill(null); let ok = 0;
-    for(let k = 0; k < 40 && ok < K; k++){ const hor = R.f()<.6, r = R.int(0, hor ? H - 1 : H - 3), c = R.int(0, hor ? W - 3 : W - 1);
-      const cel = [0, 1, 2].map(i => hor ? r*W + c + i : (r + i)*W + c); if(cel.some(i => G[i])) continue;
-      const A = ets(), B = ets(); G[cel[0]] = A; G[cel[1]] = B; G[cel[2]] = PV.mul(A, B); ok++; }
-    if(ok===K) break; }
-  for(let i = 0; i < N; i++) if(!G[i]) G[i] = ets();
+/* ---------- trio-rooster van 3 bij 3: eerste maal tweede is derde ----------
+   Een rij leest van links naar rechts, een kolom van boven naar onder. Het rooster is een maalvierkant:
+     a   b   ab
+     d   e   de
+     ad  be  abde      (alle 3 rijen en alle 3 kolommen kloppen)
+   Daarna krijgen één of twee uitkomsten een typische fout (exponenten maal elkaar, getallen opgeteld, teken),
+   zodat er 3 of 4 trio's overblijven. Drie niveaus (feedback beheerder, 30 november 2026):
+   makkelijk = één letter x en positieve getallen; gemiddeld = mintekens en hogere machten; moeilijk = twee letters en een breuk. */
+const TRIO_NIV = {
+  m:{ nm:'Makkelijk', uit:'één letter, positieve getallen', co:[1, 2, 2, 3, 3, 4, 5], neg:0, ex:[0, 1, 1, 1, 2], maxC:40, maxE:5 },
+  g:{ nm:'Gemiddeld', uit:'mintekens en hogere machten', co:[1, 2, 3, 4, 5], neg:.45, ex:[1, 1, 2, 2, 3], maxC:60, maxE:7 },
+  z:{ nm:'Moeilijk', uit:'twee letters en breuken', co:[1, 2, 3, 4, 5, 6], neg:.45, ex:[1, 1, 2, 3], maxC:90, maxE:7, twee:true, brk:.4 } };
+const TRIO_LIJN = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8]];
+function trioMaak(R, niv){
+  const N = TRIO_NIV[niv] || TRIO_NIV.m;
+  const mono = (c, v) => PV.norm([PV.T(c, Object.fromEntries(Object.entries(v).filter(([, e]) => e > 0).map(([x, e]) => [x, EXP.n(e)])))]);
+  const ex = P => Object.fromEntries(Object.entries(P[0].v).map(([x, e]) => [x, e.k]));
+  const getal = q => q.n / q.d;
+  for(let poging = 0; poging < 400; poging++){
+    const L = N.twee ? R.pick([['x', 'y'], ['a', 'b']]) : [niv==='g' ? R.pick(['x', 'a', 'y']) : 'x'];
+    const brkI = N.brk && R.f() < N.brk ? R.int(0, 3) : -1;
+    const f = i => { let c = Q(R.pick(N.co)); if(i===brkI) c = R.pick([Q(1, 2), Q(1, 3), Q(2, 3), Q(3, 4)]);
+      if(N.neg && R.f() < N.neg) c = qNeg(c);
+      const v = {}; if(N.twee){ const w = R.pick([[0], [1], [0, 1], [0, 1]]); w.forEach(j => v[L[j]] = R.pick(N.ex)); } else v[L[0]] = R.pick(N.ex);
+      if(Object.values(v).every(e => e===0) && Math.abs(getal(c))===1) c = Q(c.n < 0 ? -2 : 2);
+      return mono(c, v); };
+    const [a, b, d, e] = [0, 1, 2, 3].map(f), M = PV.mul;
+    if([a, b, d, e].filter(P => !Object.keys(P[0].v).length).length > 1) continue; /* hoogstens één getal zonder letter */
+    const G = [a, b, M(a, b), d, e, M(d, e), M(a, d), M(b, e), M(M(a, b), M(d, e))];
+    /* uitkomst = product van welke twee factoren (de lijn waar hij de uitkomst is) */
+    const bron = {2:[0, 1], 5:[3, 4], 6:[0, 3], 7:[1, 4], 8:[6, 7]};
+    const past = P => P.length===1 && Math.abs(getal(P[0].c)) <= N.maxC && (P[0].c.d===1 || Math.abs(P[0].c.n) <= 30) && Object.values(ex(P)).every(k => k <= N.maxE);
+    if(!G.every(past)) continue;
+    if(N.twee && !L.every(x => G.some(P => x in ex(P)))) continue;
+    const uniek = H => H.every((P, i) => H.every((Q2, j) => i===j || !PV.eq(P, Q2)));
+    if(!uniek(G)) continue;
+    /* typische fouten */
+    const fouten = i => { const [A, B] = bron[i].map(j => G[j]), P = G[i], eA = ex(A), eB = ex(B), uit = [];
+      const vM = {}; new Set([...Object.keys(eA), ...Object.keys(eB)]).forEach(x => vM[x] = x in eA && x in eB ? eA[x]*eB[x] : (eA[x] || eB[x]));
+      uit.push(mono(P[0].c, vM));
+      uit.push(mono(qAdd(A[0].c, B[0].c), ex(P)));
+      if(niv!=='m') uit.push(PV.neg(P));
+      return uit.filter(D => D.length===1 && D[0].c.n!==0 && !PV.eq(D, P) && past(D) && (niv!=='m' || D[0].c.n > 0)); };
+    const paren = [[2], [5], [6], [7], [8], [2, 5], [6, 7], [6, 8], [7, 8], [2, 8], [5, 8]];
+    const keuze = R.f() < .5 ? R.pick(paren.slice(0, 5)) : R.pick(paren.slice(5));
+    const H = G.slice(); let lukt = true;
+    for(const i of keuze){ const opt = fouten(i); if(!opt.length){ lukt = false; break; } H[i] = R.pick(opt); }
+    if(!lukt || !uniek(H)) continue;
+    const lijnen = TRIO_LIJN.filter(([x, y, z]) => PV.eq(PV.mul(H[x], H[y]), H[z]));
+    if(lijnen.length < 3 || lijnen.length > 4) continue;
+    return { G:H, K:lijnen.length, lijnen, L };
+  }
+  return null;
+}
+function trioRooster(b, st, save, id){
+  const W = 3; const qid = QID(id); if(!QZ) CLvraag(qid);
+  let niv = 'm'; try{ niv = localStorage.getItem(PREFIX + 'trio_niv') || 'm'; }catch(e){} if(!TRIO_NIV[niv]) niv = 'm';
+  /* oude toestand (rooster van 5 bij 4) of een ander niveau: nieuw rooster */
+  if(!st[id] || st[id].n3!==1 || st[id].niv!==niv){ st[id] = {n3:1, niv, gev:[]}; delete st.rooster; }
+  const s = st[id]; const R = makeR(st, 'rooster');
+  const T = trioMaak(R, niv); if(!T) throw new Error('geen trio-rooster');
+  const { G, K } = T;
   const box = el('div', 'q m6-trio'); b.append(box);
-  const grid = el('div', 'm6-trio-g'); grid.style.gridTemplateColumns = `repeat(${W}, minmax(0, 1fr))`; box.append(grid);
+  const rij = el('div', 'm6-trio-rij'); box.append(rij);
+  const grid = el('div', 'm6-trio-g'); grid.style.gridTemplateColumns = `repeat(${W}, minmax(0, 1fr))`; rij.append(grid);
+  const kies = el('div', 'm6-niv', '<div class="m6-niv-k">Moeilijkheid</div>'); rij.append(kies);
+  Object.entries(TRIO_NIV).forEach(([k, N]) => { const bt = el('button', 'm6-niv-b' + (k===niv ? ' aan' : ''), `<b>${N.nm}</b><span>${N.uit}</span>`); bt.type = 'button'; bt.dataset.niv = k;
+    bt.setAttribute('aria-pressed', String(k===niv)); kies.append(bt);
+    bt.addEventListener('click', () => { if(k===niv) return; try{ localStorage.setItem(PREFIX + 'trio_niv', k); }catch(e){}
+      delete st[id]; delete st.rooster; b.innerHTML = ''; trioRooster(b, st, save, id); save(); }); });
   const fb = el('div', 'fb'), tel = el('div', 'm6-trio-tel'); box.append(tel, fb);
   let sel = [];
   const cellen = G.map((P, i) => { const bt = el('button', 'm6-trio-c', PH(P)); bt.type = 'button'; bt.dataset.i = i; grid.append(bt);
@@ -2292,18 +2346,17 @@ function trioRooster(b, st, save, id, o={}){
   function verf(){ cellen.forEach((c, i) => { c.className = 'm6-trio-c' + (sel.includes(i) ? ' sel' : ''); const k = s.gev.findIndex(t => t.includes(i)); if(k>=0) c.classList.add('gev', kleur(k)); });
     tel.innerHTML = `Gevonden: <b>${s.gev.length}</b> van ${K} trio's` + (s.gev.length ? ': ' + s.gev.map(t => `<span class="m6-trio-t">${PH(G[t[0]])} · ${HH(G[t[1]])} ${isq} ${PH(G[t[2]])}</span>`).join(' ') : ''); }
   function test(){ const [x, y, z] = sel.slice().sort((p, q) => p - q); sel = [];
-    const rij = Math.floor(x/W)===Math.floor(z/W) && y===x + 1 && z===x + 2, kol = y===x + W && z===x + 2*W;
-    if(!rij && !kol){ fb.className = 'fb bad'; fb.textContent = 'Een trio zijn drie vakjes naast elkaar (van links naar rechts) of onder elkaar (van boven naar onder).'; CLres(qid, false); return; }
+    if(!TRIO_LIJN.some(t => t.join()===[x, y, z].join())){ fb.className = 'fb bad'; fb.textContent = 'Een trio is een volledige rij (van links naar rechts) of een volledige kolom (van boven naar onder).'; CLres(qid, false); return; }
     if(s.gev.some(t => t.join()===[x, y, z].join())){ fb.className = 'fb info'; fb.textContent = 'Dat trio had je al.'; return; }
     const P = PV.mul(G[x], G[y]);
     if(!PV.eq(P, G[z])){ fb.className = 'fb bad'; fb.innerHTML = `${PH(G[x])} · ${HH(G[y])} ${isq} ${PH(P)}, niet ${PH(G[z])}. Zoek verder.`; return; }
     s.gev.push([x, y, z]); save();
-    if(s.gev.length >= K){ fb.className = 'fb ok'; fb.innerHTML = `✅ Knap! Je vond ${K} trio's. Getallen maal getallen, letters maal letters: de exponenten tel je op.`; CLres(qid, true); }
+    if(s.gev.length >= K){ fb.className = 'fb ok'; fb.innerHTML = `✅ Knap! Je vond de ${K} trio's. Getallen maal getallen, letters maal letters: de exponenten tel je op.` + (niv!=='z' ? ` Probeer nu <b>${TRIO_NIV[niv==='m' ? 'g' : 'z'].nm.toLowerCase()}</b>.` : ''); CLres(qid, true); }
     else { fb.className = 'fb ok'; fb.innerHTML = `✓ ${PH(G[x])} · ${HH(G[y])} ${isq} ${PH(G[z])}. Zoek er nog ${K - s.gev.length}.`; } }
   verf();
 }
 EVV.trio = { title:'Zoek de trio\'s', lvl:1,
-  instr:'In het rooster zitten trio\'s: drie vakjes naast elkaar of onder elkaar, waarbij het eerste maal het tweede het derde geeft. Klik op de drie vakjes van een trio. Zoek er vijf.',
+  instr:'In het rooster zitten trio\'s: een rij (van links naar rechts) of een kolom (van boven naar onder) waarin het eerste vakje maal het tweede het derde geeft. Klik op de drie vakjes van een trio. Niet elke rij of kolom is een trio. Kies zelf hoe moeilijk.',
   build(b, st, save){ trioRooster(b, st, save, 'r'); } };
 
 /* ---------- het rechthoekmodel ---------- */
@@ -2436,10 +2489,18 @@ SEC.evv = { id:'evv', ic:'m6_evv', nav:'Eenterm maal veelterm', title:'Een eente
   cheat:CHEAT_EVV, cards:[EVV.trio, EVV.recht, EVV.boog, EVV.rang, EVV.brk, EVV.somp, EVV.mk, EVV.aanv, EVV.lexp] };
 (function(){ const css = `
   .m6-trio{display:flex; flex-direction:column; gap:.6rem}
-  .m6-trio-g{display:grid; gap:.4rem; max-width:34rem}
-  .m6-trio-c{font:inherit; font-size:1.25rem; font-weight:700; padding:.55rem .3rem; border:2px solid var(--accent-soft); border-radius:.6rem; background:var(--card); color:var(--ink); cursor:pointer; min-height:3rem; white-space:nowrap; min-width:0}
+  .m6-trio-rij{display:flex; gap:1.2rem; align-items:flex-start; flex-wrap:wrap}
+  .m6-trio-g{display:grid; gap:.45rem; width:100%; max-width:24rem; flex:1 1 16rem}
+  .m6-niv{display:flex; flex-direction:column; gap:.4rem; flex:0 1 13rem}
+  .m6-niv-k{font-weight:700; color:var(--ink-soft); font-size:.9rem}
+  .m6-niv-b{font:inherit; text-align:left; display:flex; flex-direction:column; gap:.1rem; padding:.45rem .7rem; border:2px solid var(--accent-soft); border-radius:.6rem; background:var(--card); color:var(--ink); cursor:pointer}
+  .m6-niv-b span{font-size:.82rem; color:var(--ink-soft)}
+  .m6-niv-b:hover{border-color:var(--accent)}
+  .m6-niv-b.aan{border-color:var(--accent); background:#dff5f6}
+  @media (max-width:560px){ .m6-niv{flex:1 1 100%; flex-direction:row; flex-wrap:wrap; order:-1} .m6-niv-k{flex:1 1 100%} .m6-niv-b{flex:1 1 0; min-width:0; padding:.4rem .45rem} .m6-niv-b span{display:none} }
+  .m6-trio-c{font:inherit; font-size:1.35rem; font-weight:700; padding:.7rem .3rem; border:2px solid var(--accent-soft); border-radius:.6rem; background:var(--card); color:var(--ink); cursor:pointer; min-height:3rem; white-space:nowrap; min-width:0}
   .m6-trio-c.gev{color:#1d3b3c}
-  @media (max-width:560px){ .m6-trio-c{font-size:clamp(.8rem, 3.6vw, 1.05rem); padding:.45rem .05rem; min-height:2.6rem} .m6-trio-g{gap:.3rem} }
+  @media (max-width:560px){ .m6-trio-c{font-size:clamp(.95rem, 4.6vw, 1.2rem); padding:.55rem .1rem; min-height:3rem} .m6-trio-g{gap:.35rem; max-width:none} }
   .m6-trio-c:hover{border-color:var(--accent)}
   .m6-trio-c.sel{border-color:var(--orange); background:var(--or-soft)}
   .m6-trio-c.gev.k0{background:#dff5f6; border-color:#3bc1c5} .m6-trio-c.gev.k1{background:#fff1d6; border-color:#fcaf17}

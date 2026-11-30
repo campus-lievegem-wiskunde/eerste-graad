@@ -68,5 +68,31 @@ const { chromium } = require('playwright');
     check(await k.locator('.m4-q').nth(0).locator('.m4-wp').isVisible(), 'boogjes: blijven bewaard na herladen');
     check(!fout.length, 'boogjes: geen JavaScript-fouten ' + fout.slice(0, 3).join(' | '));
     await p.close(); }
+  /* Zoek de trio's: rooster van 3 bij 3 met drie niveaus (feedback beheerder, 30 november 2026) */
+  { const p = await ctx.newPage(); const fout = []; p.on('pageerror', e=>fout.push(e.message));
+    const url = 'http://localhost:8765/2A/modules/module-6-veeltermen-vermenigvuldigen/_test6.html';
+    await p.goto(url); await p.evaluate(()=>localStorage.clear()); await p.goto(url); await p.waitForTimeout(400);
+    const gen = await p.evaluate(()=>{ const mis = [];
+      for(const niv of ['m', 'g', 'z']) for(let i = 0; i < 300; i++){ const T = trioMaak(makeR({}, 's'), niv); if(!T){ mis.push(niv + ': geen rooster'); continue; }
+        const G = T.G, w = G.map(P=>PV.str(P)).join(' | '), lt = Object.keys(Object.assign({}, ...G.map(P=>P[0].v)));
+        const juist = TRIO_LIJN.filter(([x, y, z])=>PV.eq(PV.mul(G[x], G[y]), G[z])).length;
+        if(G.length!==9 || juist!==T.K || T.K < 3 || T.K > 4) mis.push(niv + ': ' + T.K + ' trio\'s, ' + juist + ' juist: ' + w);
+        if(new Set(G.map(P=>PV.str(P))).size!==9) mis.push(niv + ': twee gelijke vakjes: ' + w);
+        if(niv==='m' && (G.some(P=>P[0].c.n < 0 || P[0].c.d > 1) || lt.join()!=='x')) mis.push('makkelijk: minteken, breuk of andere letter: ' + w);
+        if(niv==='g' && (lt.length!==1 || G.some(P=>P[0].c.d > 1))) mis.push('gemiddeld: meer dan één letter of een breuk: ' + w);
+        if(niv==='z' && lt.length!==2) mis.push('moeilijk: geen twee letters: ' + w); }
+      return mis; });
+    check(!gen.length, `trio's: 900 roosters van 3 bij 3 met 3 of 4 trio's, zonder gelijke vakjes, per niveau de juiste getallen en letters` + (gen.length ? '\n  ' + gen.slice(0, 5).join('\n  ') : ''));
+    await p.evaluate(()=>show('evv', false)); await p.waitForTimeout(300);
+    const k = p.locator('.card').filter({ has:p.locator('.m6-trio') }).first();
+    for(const niv of ['m', 'g', 'z']){
+      await k.locator(`.m6-niv-b[data-niv="${niv}"]`).click(); await p.waitForTimeout(100);
+      const n = await k.locator('.m6-trio-c').count();
+      for(const L of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8]]) for(const i of L) await k.locator(`.m6-trio-c[data-i="${i}"]`).click();
+      check(n === 9 && /Knap/.test(await k.locator('.fb').innerText()) && await k.locator('.m6-niv-b.aan').getAttribute('data-niv') === niv, `trio's ${niv}: 9 vakjes, alle trio's gevonden door elke rij en kolom te proberen`); }
+    await k.locator('.refresh-btn').click(); await p.waitForTimeout(150);
+    check(await k.locator('.m6-niv-b.aan').getAttribute('data-niv') === 'z', "trio's: het gekozen niveau blijft na Nieuwe opgave");
+    check(!fout.length, "trio's: geen JavaScript-fouten " + fout.slice(0, 3).join(' | '));
+    await p.close(); }
   await b.close(); process.exit(ok ? 0 : 1);
 })();
