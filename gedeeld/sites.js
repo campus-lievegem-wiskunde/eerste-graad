@@ -2300,12 +2300,6 @@ export const SITES = [
     "vragen": 0
    },
    {
-    "id": "deel",
-    "naam": "Deeltafels",
-    "toets": false,
-    "vragen": 0
-   },
-   {
     "id": "sprint",
     "naam": "Sprint van 1 minuut",
     "toets": false,

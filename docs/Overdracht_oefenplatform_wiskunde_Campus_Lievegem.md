@@ -1019,7 +1019,8 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Een fout antwoord toont de juiste som en komt 3 vragen later terug; sommen die vaak fout gingen, komen vaker voor.
 - Touchscreen: groot cijferblok op het scherm, ook het toetsenbord werkt. Gemeten op 1366 × 650: elke oefenvorm past op één scherm (de uitleg bovenaan verdwijnt tijdens het oefenen).
 - Dashboard: per leerling oefentijd, aantal badges (goud, zilver, brons), B/Z/G per tafel, moeilijke tafels (grootste deel fout, minstens 5 antwoorden), vlammetje en sprint-record; klik op een naam voor de moeilijkste sommen en de cijfers per tafel.
-- Getest: `node test/tafeltrainer.js` (26 keer OK). Geen wijziging aan firestore.rules (een leerling mag al zijn eigen voortgang schrijven voor elke site).
+- **Aanpassing 29 november 2026 (Tom, branch tom/tafeltrainer-aanpassing):** het aparte onderdeel Deeltafels is geschrapt, omdat de keuze maal of deel al in Oefenen zit (door elkaar, enkel maal, enkel deel). Een oude link #deel opent Oefenen. Het icoon van Oefenen en van de tegel toont maal en gedeeld door (× en ÷). De tegel Tafeltrainer staat nu ook op de pagina's 1A, 1B, 2A en 2B (zonder data-site, dus altijd zichtbaar), niet enkel op de startpagina.
+- Getest: `node test/tafeltrainer.js` (32 keer OK). Geen wijziging aan firestore.rules (een leerling mag al zijn eigen voortgang schrijven voor elke site).
 
 ## Stappenplannen
 
