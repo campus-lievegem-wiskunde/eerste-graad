@@ -1272,6 +1272,8 @@ function kamerPaneel(sec){
       if(ks.ok[i]){ inv._markeer(true); if(inv._inp) inv._inp.readOnly = true; }
       const rijE = el('div', 'op-rij'); rijE.append(inv);
       if(!ks.ok[i]) rijE.append(knop('btn klein', 'Controleer', ()=>ctl()));
+      /* rm:true bij een opdracht: knop voor het basisrekentoestel (gemiddelde, omtrek, oppervlakte, kommagetallen). Vraag Tom, 2 december 2026 */
+      if(o.rm && !ks.ok[i]) rijE.append(knop('btn ghost klein rm-knop', icon('rm') + ' Rekenmachine', rekenmachine));
       kaart.append(rijE, fb);
       const hint = el('div', 'tip op-hint', '💡 ' + o.hint); hint.hidden = !((ks.fout[i] || 0) >= 2) || ks.ok[i]; kaart.append(hint);
       if(ks.ok[i]) kaart.append(el('div', 'op-uitleg klein', `Jouw cijfer is ${o.welk}: <b>${o.cijfer}</b>.`));

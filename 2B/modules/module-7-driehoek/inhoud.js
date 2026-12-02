@@ -1272,6 +1272,8 @@ function kamerPaneel(sec){
       if(ks.ok[i]){ inv._markeer(true); if(inv._inp) inv._inp.readOnly = true; }
       const rijE = el('div', 'op-rij'); rijE.append(inv);
       if(!ks.ok[i]) rijE.append(knop('btn klein', 'Controleer', ()=>ctl()));
+      /* rm:true bij een opdracht: knop voor het basisrekentoestel (gemiddelde, omtrek, oppervlakte, kommagetallen). Vraag Tom, 2 december 2026 */
+      if(o.rm && !ks.ok[i]) rijE.append(knop('btn ghost klein rm-knop', icon('rm') + ' Rekenmachine', rekenmachine));
       kaart.append(rijE, fb);
       const hint = el('div', 'tip op-hint', '💡 ' + o.hint); hint.hidden = !((ks.fout[i] || 0) >= 2) || ks.ok[i]; kaart.append(hint);
       if(ks.ok[i]) kaart.append(el('div', 'op-uitleg klein', `Jouw cijfer is ${o.welk}: <b>${o.cijfer}</b>.`));
@@ -1644,7 +1646,7 @@ UITLEG({
 const SECS = [
   { id:'zijden', nav:'Zijden, basis en hoogte', title:'Zijden, hoeken, basis en hoogte', ic:'hoek', tip:'De <b>hoogte</b> vertrekt in het hoekpunt tegenover de basis en staat <b>loodrecht</b> op de basis.', kaarten:['z_namen', 'z_hoogte', 'z_meet'] },
   { id:'soorten', nav:'Soorten driehoeken', title:'Soorten driehoeken', ic:'vlak', tip:'Volgens de zijden: gelijkzijdig, gelijkbenig, ongelijkbenig. Volgens de hoeken: scherphoekig, rechthoekig, stomphoekig.', kaarten:['s_zijden', 's_hoeken', 's_beide', 's_waar'] },
-  { id:'omtrek', nav:'Omtrek', title:'De omtrek van een driehoek', ic:'lengte', tip:'Omtrek = zijde 1 + zijde 2 + zijde 3. Zet eerst alles in dezelfde eenheid.', kaarten:['o_tabel', 'o_eenheid', 'o_vraag'] },
+  { id:'omtrek', nav:'Omtrek', title:'De omtrek van een driehoek', ic:'lengte', rm:true, tip:'Omtrek = zijde 1 + zijde 2 + zijde 3. Zet eerst alles in dezelfde eenheid.', kaarten:['o_tabel', 'o_eenheid', 'o_vraag'] },
   { id:'opp', nav:'Oppervlakte', title:'De oppervlakte van een driehoek', ic:'opp', rm:true, tip:'Oppervlakte driehoek = <b>basis x hoogte : 2</b>.', kaarten:['p_formule', 'p_rooster', 'p_vraag', 'p_terug'] },
   { id:'tekenen', nav:'Driehoeken tekenen', title:'Driehoeken tekenen', ic:'teken', tip:'Tik de hoekpunten aan op het rooster: elk hokje is 1 cm. Met de passer teken je in de klas.', kaarten:['t_soort', 't_maten', 't_passer'] },
   { id:'puzzels', nav:'Puzzels', title:'Puzzels: raad slim en probeer', ic:'puzzel', telt:false, tip:'Puzzels om je hersenen te trainen. Ze tellen niet mee voor je resultaten.', kaarten:['pz_raad', 'pz_hand'] },

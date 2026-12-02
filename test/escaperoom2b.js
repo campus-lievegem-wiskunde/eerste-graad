@@ -20,10 +20,15 @@ const H = require('./helpers');
   check(await p.locator('#opslag .kamer-dicht').count() === 1, 'de opslagruimte zit op slot zolang de kleedkamer dicht is');
   await p.click('nav.side button:has-text("De kleedkamer")'); await p.waitForTimeout(200);
   const k1 = p.locator('#kleed .op-kaart').first();
-  for(let i = 0; i < 2; i++){ await k1.locator('.inp').fill('99999'); await k1.locator('.op-rij .btn').click(); await p.waitForTimeout(80); }
+  /* basisrekentoestel bij het gemiddelde en bij het bedrag met kommagetallen (vraag Tom, 2 december 2026) */
+  check(await p.locator('#kleed .rm-knop').count() === 2, 'kleedkamer: knop Rekenmachine bij het gemiddelde en bij de flesjes water');
+  await p.locator('#kleed .rm-knop').first().click(); await p.waitForTimeout(300);
+  check(await p.locator('#basisrekentoestel:visible, .rm-venster:visible').count() === 1, 'de knop opent de rekenmachine van de module');
+  await p.locator('#kleed .rm-knop').first().click(); await p.waitForTimeout(200);
+  for(let i = 0; i < 2; i++){ await k1.locator('.inp').fill('99999'); await k1.locator('.op-rij .btn:not(.rm-knop)').click(); await p.waitForTimeout(80); }
   check(await k1.locator('.op-hint:not([hidden])').count() === 1, 'na twee foute pogingen verschijnt een hint');
   await p.evaluate(()=>document.querySelector('#kleed .kamer')._vulJuist()); await p.waitForTimeout(100);
-  for(let i = 0; i < 4; i++){ await p.locator('#kleed .op-kaart').nth(i).locator('.op-rij .btn').click(); await p.waitForTimeout(60); }
+  for(let i = 0; i < 4; i++){ await p.locator('#kleed .op-kaart').nth(i).locator('.op-rij .btn:not(.rm-knop)').click(); await p.waitForTimeout(60); }
   check(await p.locator('#kleed .op-cijfer').count() === 4, 'vier juiste opdrachten geven vier cijfers met een symbool');
   const code = await p.evaluate(()=>document.querySelector('#kleed .kamer')._code());
   await p.locator('#kleed .code-inp').fill(code === '1234' ? '4321' : '1234'); await p.locator('#kleed .slot-kaart .btn').click(); await p.waitForTimeout(100);
@@ -40,6 +45,7 @@ const H = require('./helpers');
   await H.aanmelden(q, '2B/modules/module-6-escaperoom/', LK); await q.waitForTimeout(1500);
   await q.click('nav.side button:has-text("Het podium")'); await q.waitForTimeout(200);
   check(await q.locator('#podium .op-kaart').count() === 4, 'leerkracht: elke ruimte staat open');
+  check(await q.locator('#podium .rm-knop').count() === 3, 'podium: knop Rekenmachine bij omtrek en oppervlakte');
   check(!q.fouten.length, 'leerkracht: geen JavaScript-fouten ' + q.fouten.join(' | '));
   await b.close(); process.exit(ok ? 0 : 1);
 })();

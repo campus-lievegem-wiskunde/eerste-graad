@@ -3,7 +3,7 @@
 const SECS = [
   { id:'zijden', nav:'Zijden, basis en hoogte', title:'Zijden, hoeken, basis en hoogte', ic:'hoek', tip:'De <b>hoogte</b> vertrekt in het hoekpunt tegenover de basis en staat <b>loodrecht</b> op de basis.', kaarten:['z_namen', 'z_hoogte', 'z_meet'] },
   { id:'soorten', nav:'Soorten driehoeken', title:'Soorten driehoeken', ic:'vlak', tip:'Volgens de zijden: gelijkzijdig, gelijkbenig, ongelijkbenig. Volgens de hoeken: scherphoekig, rechthoekig, stomphoekig.', kaarten:['s_zijden', 's_hoeken', 's_beide', 's_waar'] },
-  { id:'omtrek', nav:'Omtrek', title:'De omtrek van een driehoek', ic:'lengte', tip:'Omtrek = zijde 1 + zijde 2 + zijde 3. Zet eerst alles in dezelfde eenheid.', kaarten:['o_tabel', 'o_eenheid', 'o_vraag'] },
+  { id:'omtrek', nav:'Omtrek', title:'De omtrek van een driehoek', ic:'lengte', rm:true, tip:'Omtrek = zijde 1 + zijde 2 + zijde 3. Zet eerst alles in dezelfde eenheid.', kaarten:['o_tabel', 'o_eenheid', 'o_vraag'] },
   { id:'opp', nav:'Oppervlakte', title:'De oppervlakte van een driehoek', ic:'opp', rm:true, tip:'Oppervlakte driehoek = <b>basis x hoogte : 2</b>.', kaarten:['p_formule', 'p_rooster', 'p_vraag', 'p_terug'] },
   { id:'tekenen', nav:'Driehoeken tekenen', title:'Driehoeken tekenen', ic:'teken', tip:'Tik de hoekpunten aan op het rooster: elk hokje is 1 cm. Met de passer teken je in de klas.', kaarten:['t_soort', 't_maten', 't_passer'] },
   { id:'puzzels', nav:'Puzzels', title:'Puzzels: raad slim en probeer', ic:'puzzel', telt:false, tip:'Puzzels om je hersenen te trainen. Ze tellen niet mee voor je resultaten.', kaarten:['pz_raad', 'pz_hand'] },

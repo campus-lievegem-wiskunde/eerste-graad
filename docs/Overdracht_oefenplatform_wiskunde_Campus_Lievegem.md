@@ -1021,6 +1021,15 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - Dashboard: per leerling oefentijd, aantal badges (goud, zilver, brons), B/Z/G per tafel, moeilijke tafels (grootste deel fout, minstens 5 antwoorden), vlammetje en sprint-record; klik op een naam voor de moeilijkste sommen en de cijfers per tafel.
 - Getest: `node test/tafeltrainer.js` (26 keer OK). Geen wijziging aan firestore.rules (een leerling mag al zijn eigen voortgang schrijven voor elke site).
 
+#### Rekenmachine in de escaperoom en bij de omtrek van een driehoek (2 december 2026, Tom Van Daele, branch tom/escape-rekentoestel)
+
+- Vraag van Tom: in de escaperoom hebben leerlingen een rekentoestel nodig bij gemiddeldes, omtrek en oppervlakte.
+- De escape-motor (`bron/1B-modules/bron/45_escape.js`) kent nu `rm:true` per opdracht: de opdrachtkaart krijgt een knop Rekenmachine (dezelfde rekenmachine als in de rest van de module: `rekenmachine()` in de motor). Geldt voor 1B en 2B.
+- 2B module 6 (Code Max 1, festival): knop bij het gemiddelde gewicht van de dansers en de flesjes water (kamer 1), en bij het lint rond het podium, de dansvloer en de vierkante tegel (kamer 5). De foodtruck had al een rekenmachine voor de hele kamer.
+- 1B module 6 (Code Max 1, pretpark): geen opdrachten met een gemiddelde, omtrek of oppervlakte (die leerstof zit niet in 1B module 1 tot 5), dus nog geen knop.
+- 2B module 7: het onderdeel Omtrek heeft nu ook de rekenmachine (Oppervlakte en de proeftoets hadden die al).
+- Getest: `node test/escaperoom2b.js` (15 keer OK), `node test/modules1b.js`, `node test/driehoek2b.js`. Geen wijziging aan firestore.rules.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek

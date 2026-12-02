@@ -23,9 +23,9 @@ const KAMERS = {
   kleed:{ naam:'De kleedkamer', ic:'gem', module:'module 1 · rekenen',
     verhaal:'Over een uur moet zangeres Nova op het podium van Festival Klankveld staan. Maar de deur van haar kleedkamer zit op slot, en haar microfoon ligt binnen! Kraak het slot.',
     opdrachten:[
-      R=>{ const g = R.int(45, 62), n = 5, d = [-6, -2, 0, 3, 5].map(x=>g + x); const l = R.shuffle(d); return { t:`De vijf dansers wegen ${l.map(x=>x + ' kg').join(', ')}. Hoeveel wegen ze gemiddeld?`, a:g, na:'kg', hint:`Tel alles op en deel door ${n}.`, cijfer:cijferVan(g, 0), welk:'het laatste cijfer' }; },
+      R=>{ const g = R.int(45, 62), n = 5, d = [-6, -2, 0, 3, 5].map(x=>g + x); const l = R.shuffle(d); return { t:`De vijf dansers wegen ${l.map(x=>x + ' kg').join(', ')}. Hoeveel wegen ze gemiddeld?`, a:g, na:'kg', hint:`Tel alles op en deel door ${n}.`, rm:true, cijfer:cijferVan(g, 0), welk:'het laatste cijfer' }; },
       R=>{ const t = R.kies([-6, -4, -2, 0, 1, 2, 3, 5, 7], 7); const s = t.slice().sort((a, b)=>a - b); return { t:`De temperatuur 's nachts op het festivalterrein deze week: ${t.map(x=>minN(x) + ' °C').join(', ')}. Wat is de mediaan?`, a:s[3], na:'°C', hint:'Zet de temperaturen van klein naar groot en neem de middelste.', cijfer:Math.abs(s[3]) % 10, welk:'het getal zonder minteken' }; },
-      R=>{ const p = R.pick([[2.5, 4], [3.5, 6], [4.5, 2], [1.5, 8]]); const n = R.int(3, 8); return { t:`Een flesje water kost € ${nf(p[0], 2)}. De band koopt er ${n * 2}. Hoeveel betalen ze?`, a:rnd(p[0] * n * 2, 2), voor:'€', geld:true, hint:`Reken eerst ${n * 2} x € ${nf(p[0])}. Tip: het dubbel van ${n} flesjes.`, cijfer:cijferVan(Math.floor(p[0] * n * 2), 0), welk:'het cijfer van de eenheden (vóór de komma)' }; },
+      R=>{ const p = R.pick([[2.5, 4], [3.5, 6], [4.5, 2], [1.5, 8]]); const n = R.int(3, 8); return { t:`Een flesje water kost € ${nf(p[0], 2)}. De band koopt er ${n * 2}. Hoeveel betalen ze?`, a:rnd(p[0] * n * 2, 2), voor:'€', geld:true, rm:true, hint:`Reken eerst ${n * 2} x € ${nf(p[0])}. Tip: het dubbel van ${n} flesjes.`, cijfer:cijferVan(Math.floor(p[0] * n * 2), 0), welk:'het cijfer van de eenheden (vóór de komma)' }; },
       R=>{ const t = -R.int(2, 7), d = R.int(4, 12); return { t:`In de koelcel van de kleedkamer is het ${minN(t)} °C. De deur blijft open en het wordt ${d} °C warmer. Hoeveel graden is het nu?`, a:t + d, na:'°C', hint:'Warmer: naar rechts op de getallenas.', cijfer:Math.abs(t + d) % 10, welk:'het getal zonder minteken' }; }
     ] },
   /* ---------- kamer 2: de opslagruimte (meten, module 2) ---------- */
@@ -60,9 +60,9 @@ const KAMERS = {
     verhaal:'Laatste deur! Het hek voor het podium zit op slot. Op het hek staan figuren en maten. Los ze op en Nova kan beginnen.',
     opdrachten:[
       R=>{ const l = R.shuffle(R.kies(VLAK, R.int(2, 5)).concat(R.kies(RUIMTE, 3))); const n = l.filter(x=>VLAK.includes(x)).length; return { t:'Hoeveel van deze figuren zijn <b>vlakke figuren</b>?', fig:`<div class="fk-rij">${l.map(figuurKlein).join('')}</div>`, a:n, hint:'Een vlakke figuur is plat (2D). Een ruimtefiguur kan je vastnemen (3D).', cijfer:n, welk:'het antwoord zelf' }; },
-      R=>{ const l = R.int(6, 12) * 2, b = R.int(3, 8); return { t:`Het podium is een rechthoek van ${l} m op ${b} m. Hoeveel m lint span je rond het podium?`, a:2 * (l + b), na:'m', hint:'Omtrek rechthoek = 2 x (lengte + breedte).', cijfer:cijferVan(2 * (l + b), 0), welk:'het laatste cijfer' }; },
-      R=>{ const l = R.int(8, 15), b = R.int(4, 9); return { t:`Hoeveel m² is een dansvloer van ${l} m op ${b} m?`, a:l * b, na:'m²', hint:'Oppervlakte rechthoek = lengte x breedte.', cijfer:cijferVan(l * b, 0), welk:'het laatste cijfer' }; },
-      R=>{ const z = R.int(3, 9); return { t:`Een vierkante tegel op het podium heeft een omtrek van ${4 * z} dm. Hoe lang is één zijde?`, a:z, na:'dm', hint:'Een vierkant heeft 4 gelijke zijden: omtrek : 4.', cijfer:z, welk:'het antwoord zelf' }; }
+      R=>{ const l = R.int(6, 12) * 2, b = R.int(3, 8); return { t:`Het podium is een rechthoek van ${l} m op ${b} m. Hoeveel m lint span je rond het podium?`, a:2 * (l + b), na:'m', rm:true, hint:'Omtrek rechthoek = 2 x (lengte + breedte).', cijfer:cijferVan(2 * (l + b), 0), welk:'het laatste cijfer' }; },
+      R=>{ const l = R.int(8, 15), b = R.int(4, 9); return { t:`Hoeveel m² is een dansvloer van ${l} m op ${b} m?`, a:l * b, na:'m²', rm:true, hint:'Oppervlakte rechthoek = lengte x breedte.', cijfer:cijferVan(l * b, 0), welk:'het laatste cijfer' }; },
+      R=>{ const z = R.int(3, 9); return { t:`Een vierkante tegel op het podium heeft een omtrek van ${4 * z} dm. Hoe lang is één zijde?`, a:z, na:'dm', rm:true, hint:'Een vierkant heeft 4 gelijke zijden: omtrek : 4.', cijfer:z, welk:'het antwoord zelf' }; }
     ] }
 };
 const SYMBOLEN = [['noot', '♪', '#8a6fd1'], ['ster', '★', '#4f8fd9'], ['bliksem', 'ϟ', '#e0a800'], ['hart', '♥', '#e2574c']];
