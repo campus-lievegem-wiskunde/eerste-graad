@@ -1022,6 +1022,15 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - **Aanpassing 29 november 2026 (Tom, branch tom/tafeltrainer-aanpassing):** het aparte onderdeel Deeltafels is geschrapt, omdat de keuze maal of deel al in Oefenen zit (door elkaar, enkel maal, enkel deel). Een oude link #deel opent Oefenen. Het icoon van Oefenen en van de tegel toont maal en gedeeld door (× en ÷). De tegel Tafeltrainer staat nu ook op de pagina's 1A, 1B, 2A en 2B (zonder data-site, dus altijd zichtbaar), niet enkel op de startpagina.
 - Getest: `node test/tafeltrainer.js` (32 keer OK). Geen wijziging aan firestore.rules (een leerling mag al zijn eigen voortgang schrijven voor elke site).
 
+#### Rekenmachine in de escaperoom en bij de omtrek van een driehoek (2 december 2026, Tom Van Daele, branch tom/escape-rekentoestel)
+
+- Vraag van Tom: in de escaperoom hebben leerlingen een rekentoestel nodig bij gemiddeldes, omtrek en oppervlakte.
+- De escape-motor (`bron/1B-modules/bron/45_escape.js`) kent nu `rm:true` per opdracht: de opdrachtkaart krijgt een knop Rekenmachine (dezelfde rekenmachine als in de rest van de module: `rekenmachine()` in de motor). Geldt voor 1B en 2B.
+- 2B module 6 (Code Max 1, festival): knop bij het gemiddelde gewicht van de dansers en de flesjes water (kamer 1), en bij het lint rond het podium, de dansvloer en de vierkante tegel (kamer 5). De foodtruck had al een rekenmachine voor de hele kamer.
+- 1B module 6 (Code Max 1, pretpark): geen opdrachten met een gemiddelde, omtrek of oppervlakte (die leerstof zit niet in 1B module 1 tot 5), dus nog geen knop.
+- 2B module 7: het onderdeel Omtrek heeft nu ook de rekenmachine (Oppervlakte en de proeftoets hadden die al).
+- Getest: `node test/escaperoom2b.js` (15 keer OK), `node test/modules1b.js`, `node test/driehoek2b.js`. Geen wijziging aan firestore.rules.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek
