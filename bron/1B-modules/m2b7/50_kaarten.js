@@ -125,20 +125,34 @@ function basisHoogte(P, kand, juistH, o = {}){
           kand.forEach((l, i)=>{ s += `<line x1="${l[0][0]}" y1="${l[0][1]}" x2="${l[1][0]}" y2="${l[1][1]}" stroke="transparent" stroke-width="16" data-h="${i}" class="ak-zone"/>`; });
           wrap.innerHTML = svg(o.W || 260, o.H || 180, s, { label:'driehoek: basis en hoogte aantikken', b:o.W || 260 });
         }
+        /* bij een tik op een mogelijke hoogte telt de lijn die het dichtst bij de vinger ligt, niet de bovenste tikzone */
+        const afstand = (q, l) => { const [a, c] = l, dx = c[0] - a[0], dy = c[1] - a[1], t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(q[0] - a[0] - t * dx, q[1] - a[1] - t * dy); };
         wrap.addEventListener('click', e=>{ if(box.dataset.dicht) return; const z = e.target.closest('[data-z],[data-h]'); if(!z) return;
-          if(z.dataset.z != null) v.b = +z.dataset.z; else v.h = +z.dataset.h; zet(Object.assign({}, v)); box.classList.remove('e-ok', 'e-bad'); teken(); });
+          if(z.dataset.z != null) v.b = +z.dataset.z;
+          else { let h = +z.dataset.h; const sv = wrap.querySelector('svg');
+            if(e.isTrusted && sv && sv.getScreenCTM && sv.createSVGPoint){ const pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const ctm = sv.getScreenCTM();
+              if(ctm){ const q = pt.matrixTransform(ctm.inverse()); let best = 1e9; kand.forEach((l, i)=>{ const d = afstand([q.x, q.y], l); if(d < best){ best = d; h = i; } }); } }
+            v.h = h; }
+          zet(Object.assign({}, v)); box.classList.remove('e-ok', 'e-bad'); teken(); });
         teken(); box.append(wrap, el('div', 'gk-tot', 'Tik op de <b>basis</b> (wordt blauw) en daarna op de <b>hoogte</b> (wordt rood). De stippellijnen zijn mogelijke hoogtes.'));
       },
       check:val=>!!val && val.b === 1 && val.h === juistH },
     uitleg:'De basis is [AC]. De hoogte vertrekt in B en staat <b>loodrecht</b> op de basis (of op het verlengde ervan).' };
 }
 function bhOpgave(R, stomp){
-  const x0 = 40, y0 = 140, b = R.int(110, 160);
-  const bx = stomp ? x0 + b + R.int(25, 50) : x0 + R.int(Math.round(b * .25), Math.round(b * .75)), by = y0 - R.int(70, 110);
+  /* de voetpunten van de drie mogelijke hoogtes liggen altijd minstens 30 px uit elkaar, zodat de lijnen niet over elkaar vallen
+     (melding Tom, 2 december 2026: de juiste hoogte en de lijn naar het midden van de basis lagen soms bijna op elkaar) */
+  const x0 = 40, y0 = 140, b = R.int(110, 160), m = x0 + b / 2, MIN = 30;
+  let bx;
+  if(stomp) bx = x0 + b + R.int(25, 50);
+  else { const links = R.int(Math.round(b * .2), Math.round(b / 2 - MIN)), rechts = R.int(Math.round(b / 2 + MIN), Math.round(b * .8)); bx = x0 + (R.int(0, 1) ? links : rechts); }
+  const by = y0 - R.int(70, 110);
   const P = [[x0, y0], [bx, by], [x0 + b, y0]];
-  const voet = [bx, y0], juist = [[bx, by], voet];
-  const mid = [[bx, by], [x0 + b / 2, y0]];
-  const scheef = [[bx, by], [stomp ? x0 + b - 10 : (bx + (bx > x0 + b / 2 ? -35 : 35)), y0]];
+  const juist = [[bx, by], [bx, y0]];
+  const mid = [[bx, by], [m, y0]];
+  /* scheve lijn: een voetpunt op de basis, ver genoeg van de juiste voet en van het midden */
+  const vrij = []; for(let x = x0 + 10; x <= x0 + b - 10; x += 2) if(Math.abs(x - bx) >= MIN && Math.abs(x - m) >= MIN) vrij.push(x);
+  const scheef = [[bx, by], [stomp ? x0 + b - 10 : R.pick(vrij), y0]];
   const kand = R.shuffle([juist, mid, scheef]);
   const verleng = stomp ? [[x0 + b, y0], [bx + 14, y0]] : null;
   return { P, kand, juistH:kand.indexOf(juist), verleng, W:stomp ? bx + 40 : 260 };

@@ -21,7 +21,14 @@ const H = require('./helpers');
   for(const [i, h] of juist.entries()){ const w = bh.locator('.bh').nth(i); await w.locator('[data-z="1"]').dispatchEvent('click'); await w.locator(`[data-h="${h}"]`).dispatchEvent('click'); }
   await bh.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
   check(/^Juist/.test(await bh.locator('.kfb').innerText()), 'basis (blauw) en hoogte (rood) aantikken: Juist!');
-  const fout = juist.map(h=>(h + 1) % 3); await bh.locator('.bh').first().locator(`[data-h="${fout[0]}"]`).dispatchEvent('click');
+  /* echte tik vlak naast de juiste hoogte: de dichtstbijzijnde lijn telt (melding Tom, 2 december 2026) */
+  await bh.locator('button:has-text("Nieuwe opgave")').click().catch(()=>{}); await p.waitForTimeout(300);
+  const kand = await p.evaluate(P=>{ const st = JSON.parse(localStorage.getItem(P + 'k_z_hoogte')); return window.__m2b.maakKaart('z_hoogte', st.seed).vragen.map(v=>v.voorbeeld.h); }, P);
+  for(const [i, h] of kand.entries()){ const w = bh.locator('.bh').nth(i); await w.locator('[data-z="1"]').dispatchEvent('click');
+    const ln = w.locator(`[data-h="${h}"]`); const bb = await ln.boundingBox(); await p.mouse.click(bb.x + bb.width * .5 + 3, bb.y + bb.height * .75); }
+  await bh.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
+  check(/^Juist/.test(await bh.locator('.kfb').innerText()), 'echte tik naast de juiste hoogte telt als de juiste hoogte');
+  const fout = kand.map(h=>(h + 1) % 3); await bh.locator('.bh').first().locator(`[data-h="${fout[0]}"]`).dispatchEvent('click');
   await bh.locator('.q-act .btn').first().click(); await p.waitForTimeout(100);
   check(/Nog niet juist/.test(await bh.locator('.kfb').innerText()), 'een verkeerde hoogte: Nog niet juist');
   /* driehoek tekenen op het rooster */

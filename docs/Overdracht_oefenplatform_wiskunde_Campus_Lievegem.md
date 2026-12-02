@@ -1031,6 +1031,13 @@ node test/allesopen.js   # Beheer: site openzetten voor alle groepen van een jaa
 - 2B module 7: het onderdeel Omtrek heeft nu ook de rekenmachine (Oppervlakte en de proeftoets hadden die al).
 - Getest: `node test/escaperoom2b.js` (15 keer OK), `node test/modules1b.js`, `node test/driehoek2b.js`. Geen wijziging aan firestore.rules.
 
+#### 2B module 7: basis en hoogte aantikken verbeterd (2 december 2026, Tom Van Daele, branch tom/driehoek-hoogte)
+
+- Melding van Tom: de juiste hoogte werd fout gerekend. Oorzaak: de lijn naar het midden van de basis viel soms bijna op de juiste hoogte, en een tik nam de bovenste tikzone in plaats van de lijn die de leerling bedoelde.
+- `bhOpgave`: de voetpunten van de drie mogelijke hoogtes liggen nu altijd minstens 30 px uit elkaar (20 000 opgaven nagekeken).
+- `basisHoogte`: bij een echte tik telt de mogelijke hoogte die het dichtst bij de vinger ligt.
+- Geldt voor de kaart z_hoogte, ook in de proeftoets. Getest: `node test/driehoek2b.js` (9 keer OK, ook met een echte tik naast de lijn), elke kaart 300 keer. Geen wijziging aan firestore.rules.
+
 ## Stappenplannen
 
 ### Een nieuwe module uit een werkboek
