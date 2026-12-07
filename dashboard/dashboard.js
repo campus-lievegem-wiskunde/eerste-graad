@@ -906,6 +906,9 @@ for(let i = SITES.length - 1; i >= 0; i--) if(!siteZichtbaar(SITES[i], ST.me, ST
 if(s.rol === 'leerling'){
   root.append(el('div', 'tip', '<div><b>Dit dashboard is enkel voor leerkrachten.</b> Ga naar de <a href="../">oefeningen</a>.</div>'));
 } else {
+  /* knop met het rekentoestel rechtsonder (gedeeld/ti30xb.js), zoals in de modules: de leerkracht kan het TI-30XB
+     ook vanuit het dashboard openen (vraag van de beheerder, 7 december 2026) */
+  { const sc = document.createElement('script'); sc.src = new URL('../gedeeld/ti30xb.js', import.meta.url).href; sc.onload = ()=>window.TI30XB && window.TI30XB.fab(); document.head.append(sc); }
   /* snelkoppeling "Fout melden" vanuit een module: ?melden=<site-id>&ond=<onderdeel-id> */
   const u = new URLSearchParams(location.search);
   if(u.has('melden')){ ST.view = 'fout'; ST.voorkeur = { site:u.get('melden'), ond:u.get('ond') }; history.replaceState(null, '', location.pathname); }
