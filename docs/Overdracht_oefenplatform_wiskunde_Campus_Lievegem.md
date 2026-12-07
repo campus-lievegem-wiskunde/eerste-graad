@@ -1135,6 +1135,8 @@ Keuzes van de beheerder (24 oktober 2026, alles aanbevolen): 2B/modules hoort bi
 
 Resultaat op 17 oktober 2026: de rooktest geeft 7 keer OK; de catalogus telt 23 onderdelen en 343 vragen voor module 1, 22 onderdelen en 154 vragen voor module 2.
 
+**Actions-beleid voor goedkeuring (7 december 2026):** sinds 2 december 2026 blokkeert GitHub workflows met `pull_request_target` in openbare repositories, tenzij een Actions-beleid ze toelaat. De controle goedkeuring eindigde daardoor met "Startup failure" zonder jobs (annotatie: "GitHub restricts pull_request_target on public repositories by default"), en een pull request kon niet meer samengevoegd worden. De beheerder maakte in Settings, Actions, Policies het beleid **Goedkeuring toestaan** (Active, Restrict events: pull_request_target toegelaten naast alle andere events). Dat is veilig: goedkeuring.yml haalt enkel .github van main op en voert nooit code uit de pull request uit. Haal de andere events niet weg uit de lijst: de tests (pull_request, push) en goedkeuring-opnieuw.yml (pull_request_review) hebben ze nodig. Een run met startup failure kan niet opnieuw gedraaid worden; een nieuwe run start bij een nieuwe commit (of de pull request even als concept en weer klaar).
+
 ### Na het pushen
 
 - GitHub Pages heeft ongeveer een minuut nodig; daarna vernieuwen met Ctrl+F5.
