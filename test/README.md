@@ -31,6 +31,7 @@ node test/versleep.js          # versleepbare vensters: rekenmachine, woordenboe
 node test/rekentoestel.js      # TI-30XB: pijltjes overal in hun kwart klikbaar, mode → SCI met kader-cursor, volledig scherm (pagina en zwevend venster, Esc of Sluiten)
 node test/sleutel.js           # oplossingssleutel voor leerkrachten (dashboard/sleutel.html): 1A heuristieken, knop Sleutel in het dashboard, link in de module, niet voor leerling of toeschouwer
 node test/veeltermen2a.js      # 2A Module 6: elke vraag met een veelterm-, term- of tekenvak aanvaardt zijn eigen oplossing (8 willekeurige reeksen), geen JavaScript-fouten
+node test/module6_1a.js        # 1A Module 6: elke tekenopdracht aanvaardt haar eigen oplossing en geen leeg blad, meerkeuze, schetsen, klikfiguren (4 reeksen; RONDES=12 voor meer), geen JavaScript-fouten
 ```
 
 | Bestand | Rol |

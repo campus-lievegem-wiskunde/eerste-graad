@@ -574,6 +574,101 @@ export const SITES = [
   ]
  },
  {
+  "id": "m6",
+  "titel": "Module 6 · Onderlinge ligging van rechten",
+  "kort": "Module 6",
+  "jaar": "1A",
+  "rubriek": "modules",
+  "pad": "1A/modules/module-6-rechten/",
+  "prefix": "m6_rechten_v1_",
+  "onderdelen": [
+   {
+    "id": "vlak",
+    "naam": "Rechten in het vlak",
+    "toets": false,
+    "vragen": 49
+   },
+   {
+    "id": "def",
+    "naam": "Definities",
+    "toets": false,
+    "vragen": 16
+   },
+   {
+    "id": "ruimte",
+    "naam": "Rechten in de ruimte",
+    "toets": false,
+    "vragen": 29
+   },
+   {
+    "id": "tekenen",
+    "naam": "Evenwijdigen en loodlijnen tekenen",
+    "toets": false,
+    "vragen": 8
+   },
+   {
+    "id": "eig",
+    "naam": "Eigenschappen",
+    "toets": false,
+    "vragen": 27
+   },
+   {
+    "id": "afstand",
+    "naam": "Afstand punt tot rechte",
+    "toets": false,
+    "vragen": 10
+   },
+   {
+    "id": "evafst",
+    "naam": "Afstand tussen evenwijdigen",
+    "toets": false,
+    "vragen": 7
+   },
+   {
+    "id": "mll",
+    "naam": "Middelloodlijn",
+    "toets": false,
+    "vragen": 15
+   },
+   {
+    "id": "bis",
+    "naam": "Bissectrice",
+    "toets": false,
+    "vragen": 12
+   },
+   {
+    "id": "vraag",
+    "naam": "Vraagstukken en problemen",
+    "toets": false,
+    "vragen": 11
+   },
+   {
+    "id": "fout",
+    "naam": "Zoek de fout",
+    "toets": false,
+    "vragen": 6
+   },
+   {
+    "id": "toets1",
+    "naam": "Proeftoets 1",
+    "toets": true,
+    "vragen": 0
+   },
+   {
+    "id": "toets2",
+    "naam": "Proeftoets 2",
+    "toets": true,
+    "vragen": 0
+   },
+   {
+    "id": "toets3",
+    "naam": "Proeftoets 3",
+    "toets": true,
+    "vragen": 0
+   }
+  ]
+ },
+ {
   "id": "1a-pex",
   "titel": "Proefexamen december",
   "kort": "Proefexamen dec.",
