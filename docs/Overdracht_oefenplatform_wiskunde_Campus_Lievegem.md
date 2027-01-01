@@ -376,6 +376,30 @@ Ook een tabblad Uitleg en Klassen mag erin staan; die worden genegeerd.
 
 familienaam + punt + voornaam + @svsl.be, in kleine letters, accenten weg, spaties, apostrofs en koppeltekens weg. Voorbeeld: Van den Berg, Noë wordt vandenberg.noe@svsl.be. Wijkt het echte adres af (bv. een koppelteken), dan vul je de kolom E-mail in of pas je het nadien aan in het dashboard. Ook bij Nieuwe leerling toevoegen kan je een eigen e-mailadres invullen (leeg: het gemaakte adres). Test: node test/koppelteken.js (op main: PR 22, merge fbab34f).
 
+## Groepen uit Smartschool (automatisch, GitHub Actions)
+
+Sinds 1 januari 2027 (in opbouw, PR van die dag) kan een geplande workflow de groepen elke nacht bijwerken met de leerlingen uit Smartschool, zodat de Excel-import niet meer nodig is bij elke wissel. Keuze van Jeroen: via GitHub Actions, omdat het gratis Spark-abonnement geen Cloud Functions toelaat.
+
+| Onderdeel | Waar |
+| --- | --- |
+| Workflow | .github/workflows/smartschool.yml ("Groepen uit Smartschool"): elke nacht om 2 u UTC, en met de hand via Actions, Run workflow (keuze proefdraai of bijwerken, vinkje forceer) |
+| Script | sync/smartschool.mjs (Firestore schrijven met firebase-admin) en sync/kern.mjs (Smartschool lezen en berekenen wat verandert) |
+| Instellingen | sync/smartschool.json: Smartschool-adres, domein, welke platformgroep bij welke Smartschool-groep hoort (naam of groepscode; hoofdletters, spaties en koppeltekens tellen niet), regels voor vertrokken en nieuwe leerlingen |
+| Geheimen (GitHub, Settings, Secrets and variables, Actions) | SMARTSCHOOL_SLEUTEL (wachtwoord webservices uit Smartschool, Algemene configuratie, Webservices) en FIREBASE_SERVICEACCOUNT (volledige JSON van een sleutel van een serviceaccount, Firebase-console, Projectinstellingen, Serviceaccounts) |
+| Schrijven aanzetten | Variabele SMARTSCHOOL_SCHRIJVEN = ja (zelfde pagina, tabblad Variables). Zonder die variabele is de nachtelijke run een proefdraai |
+| Test | node test/smartschool.js (nep-Smartschool en nep-database, draait mee in test/alles.sh) |
+
+Werking:
+- Smartschool-webservices V3 (SOAP, https://<platform>/Webservices/V3): getAllGroupsAndClasses geeft alle groepen (base64-XML), getAllAccountsExtended per groep de leden (JSON, zonder subgroepen). Enkel leerlingen (basisrol leerling, niet inactief) tellen. Van elk account houdt het script enkel voornaam, naam, e-mailadres en officiële klas over; de andere profielvelden worden meteen vergeten.
+- E-mail: het e-mailveld uit Smartschool als dat op @svsl.be eindigt, anders familienaam.voornaam@svsl.be zoals bij de Excel-import.
+- Platformgroep zoeken zoals de import (PR 102): eerst op naam, dan op document-id, zodat een hernoemde groep niet dubbel komt. Bestaat ze niet, dan wordt ze aangemaakt (zoals Groep toevoegen).
+- Enkel het veld leerlingen van een groep wijzigt: leerkrachten, openzetten (aan) en soort blijven. Smartschool wint: een leerling die in het dashboard met de hand verplaatst werd, staat de volgende nacht terug zoals in Smartschool.
+- Vertrokken leerling: uit de groep, niet uit de leerlingenlijst (voortgang blijft). Nieuwe leerling: in de leerlingenlijst met klas, jaar, stroom en schooljaar. Bij een bestaande leerling wijzigen enkel klas, jaar, stroom en schooljaar, nooit de naam.
+- Veiligheid: geeft Smartschool 0 leerlingen voor een groep die op het platform niet leeg is, of zou meer dan de helft (en meer dan 3) eruit gaan, dan blijft die groep ongewijzigd en eindigt de run rood, tot iemand met "forceer" start. Ook een groep die niet in Smartschool gevonden wordt, maakt de run rood (GitHub mailt dan).
+- De repository is openbaar en dus ook het logboek: het script toont enkel groepsnamen en aantallen (ook in het overzicht van de run), nooit namen of e-mailadressen. Foutmeldingen worden van e-mailadressen ontdaan.
+- Geen wijziging aan firestore.rules: firebase-admin met een serviceaccount gaat niet langs de regels.
+- Let op: staat in Smartschool bij de webservices een beperking op IP-adressen, dan weigert Smartschool GitHub Actions (wisselende adressen).
+
 ## Huisstijl en didactische afspraken
 
 De volledige regels staan in de vaardigheden huisstijl-campus-lievegem en oefenwebsite-uit-werkboek; op het platform zitten ze al in gedeeld/stijl.css en gedeeld/kop.js. Dit is de samenvatting om op te letten bij elke nieuwe of overgezette module.
