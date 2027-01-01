@@ -1,0 +1,30 @@
+{
+  "uitleg": "Instellingen voor de nachtelijke synchronisatie van de groepen met Smartschool (sync/smartschool.mjs, workflow .github/workflows/smartschool.yml). smartschool = naam of groepscode van de groep in Smartschool (hoofdletters, spaties en koppeltekens tellen niet). Een groep zonder overeenkomst in Smartschool wordt overgeslagen en gemeld.",
+  "platform": "svsl.smartschool.be",
+  "domein": "svsl.be",
+  "vertrokkenUitGroep": true,
+  "nieuweLeerlingenToevoegen": true,
+  "maxAandeelWeg": 0.5,
+  "groepen": [
+    { "naam": "1B",     "smartschool": "1B",     "jaar": "1", "stroom": "B", "soort": "klas B-stroom" },
+    { "naam": "1C",     "smartschool": "1C",     "jaar": "1", "stroom": "A", "soort": "klasgroep" },
+    { "naam": "1D",     "smartschool": "1D",     "jaar": "1", "stroom": "A", "soort": "klasgroep" },
+    { "naam": "1ANg1",  "smartschool": "1ANg1",  "jaar": "1", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "1ANg2a", "smartschool": "1ANg2a", "jaar": "1", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "1ANg2b", "smartschool": "1ANg2b", "jaar": "1", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "1ANg2c", "smartschool": "1ANg2c", "jaar": "1", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "1ANg2d", "smartschool": "1ANg2d", "jaar": "1", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "1ANg2e", "smartschool": "1ANg2e", "jaar": "1", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "1ANg3",  "smartschool": "1ANg3",  "jaar": "1", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "2B",     "smartschool": "2B",     "jaar": "2", "stroom": "B", "soort": "klas B-stroom" },
+    { "naam": "2C",     "smartschool": "2C",     "jaar": "2", "stroom": "A", "soort": "klasgroep" },
+    { "naam": "2D",     "smartschool": "2D",     "jaar": "2", "stroom": "A", "soort": "klasgroep" },
+    { "naam": "2ANg1",  "smartschool": "2ANg1",  "jaar": "2", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "2ANg2a", "smartschool": "2ANg2a", "jaar": "2", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "2ANg2b", "smartschool": "2ANg2b", "jaar": "2", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "2ANg2c", "smartschool": "2ANg2c", "jaar": "2", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "2ANg2d", "smartschool": "2ANg2d", "jaar": "2", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "2ANg2e", "smartschool": "2ANg2e", "jaar": "2", "stroom": "A", "soort": "niveaugroep" },
+    { "naam": "2ANg3",  "smartschool": "2ANg3",  "jaar": "2", "stroom": "A", "soort": "niveaugroep" }
+  ]
+}

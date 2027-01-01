@@ -1,0 +1,51 @@
+# Werkt elke nacht de groepen van het platform bij met de leerlingen uit Smartschool (sync/smartschool.mjs, instellingen in
+# sync/smartschool.json). Geen Cloud Functions nodig: dit draait op GitHub Actions en schrijft met een serviceaccount in Firestore.
+# Geheimen (Settings, Secrets and variables, Actions, tabblad Secrets): SMARTSCHOOL_SLEUTEL en FIREBASE_SERVICEACCOUNT.
+# De nachtelijke run schrijft pas echt als de variabele SMARTSCHOOL_SCHRIJVEN (tabblad Variables) op ja staat; anders is het een proefdraai.
+# Met de hand starten: tabblad Actions, "Groepen uit Smartschool", Run workflow.
+# Het logboek is openbaar: het script toont enkel groepsnamen en aantallen, nooit namen of e-mailadressen.
+name: Groepen uit Smartschool
+on:
+  schedule:
+    - cron: '0 2 * * *'   # 2 u UTC = 3 u 's winters, 4 u 's zomers
+  workflow_dispatch:
+    inputs:
+      modus:
+        description: 'proefdraai (niets schrijven) of bijwerken'
+        type: choice
+        options: [proefdraai, bijwerken]
+        default: proefdraai
+      forceer:
+        description: 'ook groepen bijwerken die leeg zijn of sterk krimpen in Smartschool'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: smartschool
+  cancel-in-progress: false
+jobs:
+  sync:
+    name: sync
+    if: github.repository == 'campus-lievegem-wiskunde/eerste-graad'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            sync
+            gedeeld/firebase-config.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: firebase-admin installeren
+        run: npm install --no-save --no-package-lock --prefix sync firebase-admin@14.7.0
+      - name: Groepen bijwerken
+        run: node sync/smartschool.mjs
+        env:
+          SMARTSCHOOL_SLEUTEL: ${{ secrets.SMARTSCHOOL_SLEUTEL }}
+          FIREBASE_SERVICEACCOUNT: ${{ secrets.FIREBASE_SERVICEACCOUNT }}
+          SCHRIJVEN: ${{ ((github.event_name == 'workflow_dispatch' && inputs.modus == 'bijwerken') || (github.event_name == 'schedule' && vars.SMARTSCHOOL_SCHRIJVEN == 'ja')) && 'ja' || 'nee' }}
+          FORCEER: ${{ inputs.forceer && 'ja' || 'nee' }}
