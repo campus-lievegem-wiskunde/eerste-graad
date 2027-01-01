@@ -13,6 +13,7 @@ node test/fouten.js           # Fout melden (leerkracht) en Fouten (beheer)
 node test/toeschouwer.js      # toeschouwer (directeur): echte gegevens lezen, wijzigingen enkel lokaal
 node test/alsleerling.js      # Bekijk als leerling in een module
 node test/groepsoverzicht.js  # Beheer: namen per groep, leerlingen zonder groep, kolom Groep bij opzoeken
+node test/groepwijzigen.js    # Beheer: niveaugroep wijzigen (naam, jaar/stroom, soort), dubbele naam geweigerd, koppelingen blijven, import vindt hernoemde groep terug
 node test/wiskundigeproblemen.js  # 2A Wiskundige problemen: oefenen, niveau, proeftoets, Bord en niveau in het dashboard
 node test/wiskundigeproblemen2b.js  # 2B Wiskundige problemen: thema's van de B-stroom, formuleblad, basisrekentoestel (zwevend, versleepbaar), proeftoets, B-doelen in het dashboard
 node test/wiskundigeproblemen1b.js  # 1B Wiskundige problemen oplossen (zelfde inhoud als 2B): tegel en titel, voortgang onder 1b-wp, aanvinken bij Openzetten voor groep 1B
