@@ -623,13 +623,15 @@ async function importeer(P, vullen, meld){
   P.leerlingen.forEach(l=>ops.push(['set', F.doc(db, 'leerlingen', l.mail), { familienaam:l.familienaam, voornaam:l.voornaam, klas:l.klas, jaar:l.jaar, stroom:l.stroom, schooljaar:C.SCHOOLJAAR }]));
   const lkMail = new Map(); P.LK.forEach(t=>{ lkMail.set(t.mail, t.mail); lkMail.set(norm(t.naam), t.mail); const [v, ...f] = t.naam.split(' '); lkMail.set(norm(f.join(' ') + v), t.mail); });
   P.LK.forEach(t=>{ ops.push(['set', F.doc(db, 'leerkrachten', t.mail), { naam:t.naam }]); if(t.rol === 'beheerder') ops.push(['set', F.doc(db, 'beheerders', t.mail), { naam:t.naam }]); });
+  /* een bestaande groep eerst op naam zoeken: een groep die in Beheer hernoemd is, houdt haar oude document-id */
+  const refVan = naam => { const x = ST.groepen.find(y=>y.naam.trim().toLowerCase() === naam.trim().toLowerCase()); return F.doc(db, 'groepen', x ? x.id : groepId(naam)); };
   P.NG.forEach(g=>{
     const lk = new Set(g.lk.map(x=>lkMail.get(x.toLowerCase()) || lkMail.get(norm(x))).filter(Boolean));
     P.LK.forEach(t=>{ if(t.groepen.includes(g.naam)) lk.add(t.mail); });
     const data = { naam:g.naam, jaar:String(g.jaar), stroom:g.stroom, soort:g.soort || '' };
     if(lk.size) data.leerkrachten = F.arrayUnion(...lk);
     if(vullen) data.leerlingen = P.leerlingen.filter(l=>l.groep === g.naam).map(l=>l.mail);
-    ops.push(['merge', F.doc(db, 'groepen', groepId(g.naam)), data]);
+    ops.push(['merge', refVan(g.naam), data]);
   });
   for(let i = 0; i < ops.length; i += 400){
     const b = F.writeBatch(db);
@@ -637,7 +639,7 @@ async function importeer(P, vullen, meld){
     await b.commit(); meld(`Bezig… ${Math.min(i + 400, ops.length)}/${ops.length}`);
   }
   /* nieuwe groepen krijgen lege velden */
-  for(const g of P.NG){ const ref = F.doc(db, 'groepen', groepId(g.naam)); const s = await F.getDoc(ref); const d = s.data() || {};
+  for(const g of P.NG){ const ref = refVan(g.naam); const s = await F.getDoc(ref); const d = s.data() || {};
     const fix = {}; if(!d.leerkrachten) fix.leerkrachten = []; if(!d.leerlingen) fix.leerlingen = []; if(!d.aan) fix.aan = {};
     if(Object.keys(fix).length) await F.updateDoc(ref, fix); }
 }
@@ -733,7 +735,9 @@ function groepenKaart(body){
     const vrij = ST.leerkrachten.filter(l=>!g.leerkrachten.includes(l.id));
     if(vrij.length){ const sel = el('select', 'lk-add', '<option value="">+ leerkracht</option>' + vrij.map(l=>`<option value="${esc(l.id)}">${esc(l.naam || l.id)}</option>`).join(''));
       sel.onchange = ()=>{ if(sel.value) zet('arrayUnion', sel.value); }; cel.append(sel); }
-    const td = el('td'); const rm = el('button', 'btn gevaar klein', 'Verwijderen'); rm.type = 'button';
+    const td = el('td'); const ed = el('button', 'btn ghost klein', 'Wijzigen'); ed.type = 'button'; ed.title = `Naam, jaar en soort van ${g.naam} wijzigen`;
+    ed.onclick = ()=>groepWijzigen(tr, g); td.append(ed, ' ');
+    const rm = el('button', 'btn gevaar klein', 'Verwijderen'); rm.type = 'button';
     rm.onclick = async ()=>{ if(!confirm(`Groep ${g.naam} verwijderen? De voortgang van de leerlingen blijft bewaard.`)) return; await F.deleteDoc(F.doc(db, 'groepen', g.id)); await laadGroepen(); render(); };
     td.append(rm); tr.append(td); tb.append(tr);
     if(open && ST.leerlingen){ const lijst = [...g.leerlingen].sort((a,b)=>naamVan(a).localeCompare(naamVan(b), 'nl'))
@@ -746,6 +750,29 @@ function groepenKaart(body){
   ok.onclick = async ()=>{ const naam = n.value.trim(); if(!naam) return;
     await F.setDoc(F.doc(db, 'groepen', groepId(naam)), { naam, jaar:j.value[0], stroom:j.value[1], soort:'', leerkrachten:[], leerlingen:[], aan:{} }, { merge:true }); await laadGroepen(); render(); };
   body.append(card);
+}
+
+/* naam, jaar/stroom en soort van een groep wijzigen; het document-id blijft, zodat leerkrachten, leerlingen, openzetten, toetsen en voortgang gekoppeld blijven */
+const JAARCODES = ['1A', '2A', '1B', '2B'], SOORTEN = ['niveaugroep', 'klasgroep', 'klas B-stroom'];
+function groepWijzigen(tr, g){
+  const [cn, cj, cs, , , ca] = tr.children; cn.innerHTML = cj.innerHTML = cs.innerHTML = ca.innerHTML = '';
+  const n = el('input'); n.type = 'text'; n.value = g.naam; n.size = 10; n.setAttribute('aria-label', 'Naam van de groep');
+  const jc = jaarcode(g), j = el('select', '', [...new Set([...JAARCODES, jc])].map(x=>`<option value="${esc(x)}" ${x === jc ? 'selected' : ''}>${esc(x)}</option>`).join('')); j.setAttribute('aria-label', 'Jaar en stroom');
+  const so = g.soort || '', s = el('select', '', `<option value="">(geen)</option>` + [...new Set([...SOORTEN, ...(so ? [so] : [])])].map(x=>`<option value="${esc(x)}" ${x === so ? 'selected' : ''}>${esc(x)}</option>`).join('')); s.setAttribute('aria-label', 'Soort');
+  const ok = el('button', 'btn klein', 'Bewaren'), nee = el('button', 'btn ghost klein', 'Annuleren'); ok.type = nee.type = 'button'; const msg = el('div'); msg.style.whiteSpace = 'normal';
+  cn.append(n); cj.append(j); cs.append(s); ca.append(ok, ' ', nee, msg); n.focus(); n.select();
+  nee.onclick = ()=>render();
+  n.onkeydown = e=>{ if(e.key === 'Enter') ok.click(); else if(e.key === 'Escape') render(); };
+  ok.onclick = async ()=>{ const naam = n.value.trim().replace(/\s+/g, ' ');
+    if(!naam){ msg.className = 'errmsg'; msg.textContent = 'Vul een naam in.'; return; }
+    const dubbel = ST.groepen.find(x=>x.id !== g.id && (x.naam.trim().toLowerCase() === naam.toLowerCase() || x.id === groepId(naam)));
+    if(dubbel){ msg.className = 'errmsg'; msg.textContent = `Er bestaat al een groep ${dubbel.naam}.`; return; }
+    const jaar = j.value[0], stroom = j.value.slice(1);
+    if(jaarcode(g) !== j.value && g.leerlingen.length && !confirm(`${naam} verhuist van ${jaarcode(g)} naar ${j.value}. De ${g.leerlingen.length} leerlingen blijven in de groep en de sites die openstaan blijven open. Doorgaan?`)) return;
+    ok.disabled = nee.disabled = true; msg.className = 'mini'; msg.textContent = 'Bezig…';
+    try{ await F.updateDoc(F.doc(db, 'groepen', g.id), { naam, jaar, stroom, soort:s.value }); await laadGroepen(); render(); }
+    catch(e){ ok.disabled = nee.disabled = false; msg.className = 'errmsg'; msg.textContent = 'Mislukt: ' + (e.message || e); }
+  };
 }
 
 /* ---------- leerlingen die nog in geen enkele groep zitten ---------- */
